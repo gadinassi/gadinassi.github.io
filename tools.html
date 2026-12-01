@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="he" dir="rtl" data-lang="he">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מחשבונים – Walk&amp;Run</title>
+<meta name="title-he" content="מחשבון קצב, קלוריות ואזורי דופק – Walk&amp;Run">
+<meta name="title-en" content="Pace, calorie and heart-rate zone calculators – Walk&amp;Run">
+<meta name="description" content="מחשבונים חינמיים להליכה וריצה: קצב ומהירות, זמן צפוי למרוץ, קלוריות ואזורי דופק. Free walking and running calculators: pace, race time prediction, calories and heart rate zones.">
+<meta name="google-adsense-account" content="ca-pub-8028256336722063">
+<link rel="icon" href="img/icon-512.png">
+<link rel="stylesheet" href="style.css">
+<script src="lang.js"></script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8028256336722063" crossorigin="anonymous"></script>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="./"><img src="img/icon-512.png" alt=""><span dir="ltr">Walk&amp;Run</span></a>
+  <nav class="links">
+    <a href="features.html"><span data-l="he">כל האפשרויות</span><span data-l="en">All features</span></a>
+    <a href="articles/"><span data-l="he">מאמרים</span><span data-l="en">Articles</span></a>
+    <a href="tools.html"><span data-l="he">מחשבונים</span><span data-l="en">Calculators</span></a>
+    <a href="./#download"><span data-l="he">הורדה</span><span data-l="en">Download</span></a>
+  </nav>
+  <button class="lang-btn" onclick="toggleLang()"><span data-l="he">English</span><span data-l="en">עברית</span></button>
+</div></header>
+
+<article class="guide">
+  <h1><span data-l="he">מחשבונים להליכה וריצה</span><span data-l="en">Walking and running calculators</span></h1>
+  <p class="note" data-l="he">כל החישובים נעשים בדפדפן שלכם ולא נשלחים לשום מקום. התוצאות הן הערכות.</p>
+  <p class="note" data-l="en">Everything is calculated in your browser and sent nowhere. Results are estimates.</p>
+  <div class="toc"><a href="#pace"><span data-l="he">קצב ומהירות</span><span data-l="en">Pace and speed</span></a> ·
+    <a href="#predict"><span data-l="he">זמן צפוי למרוץ</span><span data-l="en">Race time prediction</span></a> ·
+    <a href="#cal"><span data-l="he">קלוריות</span><span data-l="en">Calories</span></a> ·
+    <a href="#hr"><span data-l="he">אזורי דופק</span><span data-l="en">Heart rate zones</span></a></div>
+
+  <!-- Pace -->
+  <section class="calc" id="pace">
+    <h2><span data-l="he">⏱️ קצב ומהירות</span><span data-l="en">⏱️ Pace and speed</span></h2>
+    <p data-l="he">הזינו מרחק וזמן, וקבלו קצב לקילומטר, מהירות וזמני ביניים.</p>
+    <p data-l="en">Enter a distance and a time to get your pace per kilometer, speed and splits.</p>
+    <div class="fields">
+      <label><span data-l="he">מרחק (ק"מ)</span><span data-l="en">Distance (km)</span>
+        <input id="p-dist" type="number" min="0.1" step="0.01" value="5" inputmode="decimal"></label>
+      <label><span data-l="he">זמן (שע:דק:שנ או דק:שנ)</span><span data-l="en">Time (h:mm:ss or mm:ss)</span>
+        <input id="p-time" type="text" value="30:00" dir="ltr"></label>
+    </div>
+    <div class="chips"><span data-l="he">מרחק מהיר:</span><span data-l="en">Quick distance:</span>
+      <button data-d="5">5</button><button data-d="10">10</button><button data-d="21.0975" data-he="חצי מרתון" data-en="Half">21.1</button><button data-d="42.195" data-he="מרתון" data-en="Marathon">42.2</button></div>
+    <div class="result" id="p-out" aria-live="polite"></div>
+  </section>
+
+  <!-- Prediction -->
+  <section class="calc" id="predict">
+    <h2><span data-l="he">🏁 זמן צפוי למרוץ</span><span data-l="en">🏁 Race time prediction</span></h2>
+    <p data-l="he">לפי תוצאה במרחק אחד, הערכה לשאר המרחקים בנוסחת ריגל (T2 = T1 × (D2/D1)<sup>1.06</sup>) – אותה נוסחה שהאפליקציה משתמשת בה. ההערכה מניחה שהתאמנתם גם למרחק הארוך; לרוב היא אופטימית למרחקים ארוכים מאוד.</p>
+    <p data-l="en">From a result at one distance, an estimate for the others using Riegel's formula (T2 = T1 × (D2/D1)<sup>1.06</sup>) – the same formula the app uses. It assumes you've trained for the longer distance, and tends to be optimistic for very long ones.</p>
+    <div class="fields">
+      <label><span data-l="he">מרחק שרצתם (ק"מ)</span><span data-l="en">Distance you ran (km)</span>
+        <input id="r-dist" type="number" min="1" step="0.01" value="5" inputmode="decimal"></label>
+      <label><span data-l="he">הזמן שלכם</span><span data-l="en">Your time</span>
+        <input id="r-time" type="text" value="30:00" dir="ltr"></label>
+    </div>
+    <div class="result" id="r-out" aria-live="polite"></div>
+  </section>
+
+  <!-- Calories -->
+  <section class="calc" id="cal">
+    <h2><span data-l="he">🔥 קלוריות</span><span data-l="en">🔥 Calories</span></h2>
+    <p data-l="he">הערכה לפי ערכי MET (יחידת מאמץ ביחס למנוחה) מתוך טבלאות פעילות גופנית מקובלות: קלוריות ≈ MET × משקל (ק"ג) × שעות. ההוצאה האמיתית משתנה מאדם לאדם, ותלויה גם בשיפוע ובכושר.</p>
+    <p data-l="en">An estimate from MET values (effort relative to rest) from standard physical-activity tables: calories ≈ MET × weight (kg) × hours. Real burn varies from person to person, and with slope and fitness.</p>
+    <div class="fields">
+      <label><span data-l="he">משקל (ק"ג)</span><span data-l="en">Weight (kg)</span>
+        <input id="c-w" type="number" min="30" max="250" step="0.1" value="75" inputmode="decimal"></label>
+      <label><span data-l="he">מרחק (ק"מ)</span><span data-l="en">Distance (km)</span>
+        <input id="c-dist" type="number" min="0.1" step="0.01" value="5" inputmode="decimal"></label>
+      <label><span data-l="he">זמן</span><span data-l="en">Time</span>
+        <input id="c-time" type="text" value="45:00" dir="ltr"></label>
+    </div>
+    <div class="result" id="c-out" aria-live="polite"></div>
+  </section>
+
+  <!-- HR zones -->
+  <section class="calc" id="hr">
+    <h2><span data-l="he">❤️ אזורי דופק</span><span data-l="en">❤️ Heart rate zones</span></h2>
+    <p data-l="he">אם אתם יודעים את הדופק המרבי שלכם – הזינו אותו. אחרת נשתמש בהערכה לפי גיל (Tanaka: ‎208 − 0.7 × גיל), שהיא גסה: הדופק המרבי האמיתי יכול להיות שונה ב-10 פעימות ויותר.</p>
+    <p data-l="en">If you know your maximum heart rate, enter it. Otherwise we use an age-based estimate (Tanaka: 208 − 0.7 × age), which is rough: your true maximum can differ by 10 beats or more.</p>
+    <div class="fields">
+      <label><span data-l="he">גיל</span><span data-l="en">Age</span>
+        <input id="h-age" type="number" min="10" max="100" value="40" inputmode="numeric"></label>
+      <label><span data-l="he">דופק מרבי ידוע (לא חובה)</span><span data-l="en">Known max heart rate (optional)</span>
+        <input id="h-max" type="number" min="100" max="230" placeholder="—" inputmode="numeric"></label>
+    </div>
+    <div class="result" id="h-out" aria-live="polite"></div>
+  </section>
+
+  <section class="calc">
+    <h2><span data-l="he">📱 בלי לחשב ידנית</span><span data-l="en">📱 Skip the math</span></h2>
+    <p data-l="he">Walk&amp;Run מחשבת את כל אלה לבד בכל אימון: קצב לכל קילומטר, קלוריות לפי המשקל והגיל שלכם, זמן באזורי הדופק, וזמנים צפויים ל-5 ק"מ, 10 ק"מ וחצי מרתון לפי האימונים הטובים שלכם. <a href="./#download">להורדה חינם</a>.</p>
+    <p data-l="en">Walk&amp;Run works all of this out for you on every workout: pace per kilometer, calories from your weight and age, time in each heart rate zone, and predicted 5K, 10K and half-marathon times from your best workouts. <a href="./#download">Download it free</a>.</p>
+  </section>
+</article>
+
+<footer><div class="wrap">
+  <span data-l="he">© 2026 גדי נשיא (Gadi Nassi). כל הזכויות שמורות.</span>
+  <span data-l="en">© 2026 Gadi Nassi. All rights reserved.</span>
+  <span>
+    <a href="./"><span data-l="he">דף הבית</span><span data-l="en">Home</span></a> ·
+    <a href="articles/"><span data-l="he">מאמרים</span><span data-l="en">Articles</span></a> ·
+    <a href="privacy.html"><span data-l="he">פרטיות</span><span data-l="en">Privacy</span></a> ·
+    <a href="mailto:gnassi@gmail.com"><span data-l="he">צור קשר</span><span data-l="en">Contact</span></a>
+  </span>
+</div></footer>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var he = function () { return document.documentElement.getAttribute('data-lang') === 'he'; };
+  var T = function (h, e) { return he() ? h : e; };
+
+  // "1:02:03", "45:30", "45" (minutes) -> seconds
+  function parseTime(s) {
+    s = String(s || '').trim().replace(',', '.');
+    if (!s) return NaN;
+    var p = s.split(':').map(Number);
+    if (p.some(isNaN)) return NaN;
+    if (p.length === 1) return p[0] * 60;
+    if (p.length === 2) return p[0] * 60 + p[1];
+    if (p.length === 3) return p[0] * 3600 + p[1] * 60 + p[2];
+    return NaN;
+  }
+  function fmt(sec) {
+    sec = Math.round(sec);
+    var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+    var mm = (h ? String(m).padStart(2, '0') : m), ss = String(s).padStart(2, '0');
+    return h ? h + ':' + mm + ':' + ss : mm + ':' + ss;
+  }
+  function row(cells, th) {
+    var tag = th ? 'th' : 'td';
+    return '<tr>' + cells.map(function (c) { return '<' + tag + '>' + c + '</' + tag + '>'; }).join('') + '</tr>';
+  }
+  function err(msg) { return '<p class="warn">' + msg + '</p>'; }
+  var BAD = function () { return err(T('בדקו את הערכים: מרחק חיובי וזמן בפורמט דק:שנ או שע:דק:שנ.', 'Check the values: a positive distance and a time as mm:ss or h:mm:ss.')); };
+
+  function pace() {
+    var d = parseFloat($('p-dist').value), t = parseTime($('p-time').value);
+    if (!(d > 0) || !(t > 0)) { $('p-out').innerHTML = BAD(); return; }
+    var p = t / d, kmh = d / (t / 3600);
+    var html = '<div class="big">' + fmt(p) + ' <small>' + T('דק\' לק"מ', 'min/km') + '</small></div>' +
+      '<p>' + T('מהירות', 'Speed') + ': <b>' + kmh.toFixed(2) + ' ' + T('קמ"ש', 'km/h') + '</b> · ' +
+      T('קצב למייל', 'Pace per mile') + ': <b>' + fmt(p * 1.609344) + '</b></p>';
+    if (d >= 2) {
+      var rows = row([T('ק"מ', 'Km'), T('זמן מצטבר', 'Elapsed')], true), step = d > 21 ? 5 : 1;
+      for (var k = step; k < d; k += step) rows += row([k, fmt(p * k)]);
+      rows += row([+d.toFixed(2), fmt(t)]);
+      html += '<details><summary>' + T('זמני ביניים בקצב אחיד', 'Even-pace splits') + '</summary><table>' + rows + '</table></details>';
+    }
+    $('p-out').innerHTML = html;
+  }
+
+  function predict() {
+    var d = parseFloat($('r-dist').value), t = parseTime($('r-time').value);
+    if (!(d > 0) || !(t > 0)) { $('r-out').innerHTML = BAD(); return; }
+    var targets = [[5, T('5 ק"מ', '5K')], [10, T('10 ק"מ', '10K')], [21.0975, T('חצי מרתון', 'Half marathon')], [42.195, T('מרתון', 'Marathon')]];
+    var rows = row([T('מרחק', 'Distance'), T('זמן צפוי', 'Predicted time'), T('קצב', 'Pace')], true);
+    targets.forEach(function (x) {
+      var t2 = t * Math.pow(x[0] / d, 1.06);
+      rows += row([x[1], '<b>' + fmt(t2) + '</b>', fmt(t2 / x[0])]);
+    });
+    $('r-out').innerHTML = '<table>' + rows + '</table>';
+  }
+
+  // MET by speed (km/h), interpolated from standard walking/running values.
+  var MET = [[3.2, 2.8], [4.0, 3.0], [4.8, 3.5], [5.6, 4.3], [6.4, 5.0], [7.2, 7.0], [8.0, 8.3], [9.7, 9.8], [11.3, 11.0], [12.9, 11.8], [14.5, 12.8], [16.1, 14.5]];
+  function met(v) {
+    if (v <= MET[0][0]) return MET[0][1];
+    for (var i = 1; i < MET.length; i++) if (v <= MET[i][0]) {
+      var a = MET[i - 1], b = MET[i]; return a[1] + (b[1] - a[1]) * (v - a[0]) / (b[0] - a[0]);
+    }
+    return MET[MET.length - 1][1];
+  }
+  function cal() {
+    var w = parseFloat($('c-w').value), d = parseFloat($('c-dist').value), t = parseTime($('c-time').value);
+    if (!(w > 0) || !(d > 0) || !(t > 0)) { $('c-out').innerHTML = BAD(); return; }
+    var v = d / (t / 3600), m = met(v), kcal = m * w * t / 3600;
+    var kind = v < 7.2 ? T('הליכה', 'walking') : v < 8 ? T('הליכה מהירה מאוד / ריצה קלה', 'very brisk walk / easy jog') : T('ריצה', 'running');
+    $('c-out').innerHTML = '<div class="big">≈ ' + Math.round(kcal) + ' <small>' + T('קק"ל', 'kcal') + '</small></div>' +
+      '<p>' + T('מהירות', 'Speed') + ' ' + v.toFixed(1) + ' ' + T('קמ"ש', 'km/h') + ' (' + kind + ') · MET ≈ ' + m.toFixed(1) +
+      ' · ≈ ' + Math.round(kcal / d) + ' ' + T('קק"ל לק"מ', 'kcal per km') + '</p>';
+  }
+
+  function hr() {
+    var age = parseFloat($('h-age').value), known = parseFloat($('h-max').value);
+    var max = known > 0 ? known : 208 - 0.7 * age;
+    if (!(max > 80)) { $('h-out').innerHTML = BAD(); return; }
+    var Z = [[50, 60, T('קל מאוד – חימום והתאוששות', 'Very easy – warm-up and recovery')],
+             [60, 70, T('קל – סיבולת בסיסית, רוב האימונים', 'Easy – base endurance, most workouts')],
+             [70, 80, T('בינוני – קצב טמפו', 'Moderate – tempo')],
+             [80, 90, T('קשה – אינטרוולים', 'Hard – intervals')],
+             [90, 100, T('מרבי – קטעים קצרים', 'Maximal – short bursts')]];
+    var rows = row([T('אזור', 'Zone'), T('דופק', 'Heart rate'), T('מטרה', 'Purpose')], true);
+    Z.forEach(function (z, i) { rows += row([i + 1, '<b>' + Math.round(max * z[0] / 100) + '–' + Math.round(max * z[1] / 100) + '</b>', z[2]]); });
+    $('h-out').innerHTML = '<p>' + T('דופק מרבי', 'Max heart rate') + ': <b>' + Math.round(max) + '</b> ' +
+      (known > 0 ? T('(שהזנתם)', '(yours)') : T('(הערכה לפי גיל)', '(age estimate)')) + '</p><table>' + rows + '</table>';
+  }
+
+  function all() { pace(); predict(); cal(); hr(); }
+  ['p-dist', 'p-time'].forEach(function (id) { $(id).addEventListener('input', pace); });
+  ['r-dist', 'r-time'].forEach(function (id) { $(id).addEventListener('input', predict); });
+  ['c-w', 'c-dist', 'c-time'].forEach(function (id) { $(id).addEventListener('input', cal); });
+  ['h-age', 'h-max'].forEach(function (id) { $(id).addEventListener('input', hr); });
+  document.querySelectorAll('#pace .chips button').forEach(function (b) {
+    b.addEventListener('click', function () { $('p-dist').value = b.getAttribute('data-d'); pace(); });
+  });
+  function chipLabels() {
+    document.querySelectorAll('#pace .chips button[data-he]').forEach(function (b) { b.textContent = b.getAttribute(he() ? 'data-he' : 'data-en'); });
+  }
+  document.addEventListener('langchange', function () { chipLabels(); all(); });
+  chipLabels(); all();
+})();
+</script>
+</body>
+</html>

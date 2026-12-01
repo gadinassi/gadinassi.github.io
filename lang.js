@@ -13,6 +13,7 @@
     html.dir = l === 'he' ? 'rtl' : 'ltr';
     var t = document.querySelector('meta[name="title-' + l + '"]');
     if (t) document.title = t.content;
+    try { document.dispatchEvent(new Event('langchange')); } catch (e) {}
   }
   apply(pick());
   window.toggleLang = function () {
