@@ -29,7 +29,12 @@ nav.links a { color: var(--fg); text-decoration: none; font-weight: 600; font-si
 nav.links a:hover { color: var(--accent2); }
 .lang-btn { border: 1px solid var(--line); background: var(--card); color: var(--fg); border-radius: 999px;
   padding: 6px 14px; font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; }
-@media (max-width: 640px) { nav.links { display: none; } .lang-btn { margin-inline-start: auto; } }
+@media (max-width: 640px) {
+  header.top .wrap { flex-wrap: wrap; height: auto; padding-top: 8px; gap: 6px 12px; }
+  .lang-btn { margin-inline-start: auto; }
+  nav.links { order: 3; width: 100%; margin: 0; gap: 16px; overflow-x: auto; white-space: nowrap; padding: 4px 0 10px; scrollbar-width: none; }
+  nav.links::-webkit-scrollbar { display: none; }
+}
 
 .hero { background: linear-gradient(120deg, #0d47a1 0%, #1565c0 55%, #2c6aa0 100%); color: #fff; }
 .hero .wrap { display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px; align-items: center; padding-top: 56px; padding-bottom: 56px; }
