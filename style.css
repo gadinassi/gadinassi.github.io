@@ -148,3 +148,8 @@ ul.contact { list-style: none; padding: 0; }
 ul.contact li { margin: 6px 0; }
 section.support { background: var(--soft); border-radius: 16px; padding: 16px 20px; margin: 24px 0; }
 section.support h2 { margin-top: 0; }
+.bit { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.bit img { width: 225px; height: auto; border-radius: 14px; background: #fff; padding: 6px; }
+.bit > div { flex: 1 1 220px; }
+.bit p { margin: 4px 0; }
+[hidden] { display: none !important; }

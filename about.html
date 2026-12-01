@@ -58,10 +58,17 @@
     <li>💬 מתוך האפליקציה: הגדרות ← "הצעות לשיפור והערות"</li>
   </ul>
 
-  <section id="support" class="support" hidden>
+  <section id="support" class="support">
     <h2>☕ לתמוך ב-Walk&amp;Run</h2>
-    <p>האפליקציה חינמית ותישאר חינמית. אם היא עוזרת לכם ובא לכם להזמין אותי לקפה – זה עוזר לשלם על חשבון המפתח, על השרתים ועל הזמן שאני משקיע בה. תודה!</p>
-    <a class="btn solid donate-link" href="" rel="noopener" target="_blank">☕ תרומה</a>
+    <p>האפליקציה חינמית ותישאר חינמית. אם היא עוזרת לכם ובא לכם להזמין אותי לקפה – זה עוזר לשלם על חשבון המפתח, על השירותים ועל הזמן שאני משקיע בה. תודה!</p>
+    <div class="bit">
+      <img src="img/bit-qr.png" alt="קוד QR לתשלום בביט לגדי נשיא" width="225" loading="lazy">
+      <div>
+        <p><b>תרומה בביט</b></p>
+        <p>סורקים את הקוד במצלמה של הטלפון או באפליקציית ביט, ובוחרים סכום.</p>
+        <a class="btn solid donate-link" href="" rel="noopener" target="_blank" hidden>☕ תרומה</a>
+      </div>
+    </div>
   </section>
 
   <p class="note">© 2026 גדי נשיא (Gadi Nassi). כל הזכויות שמורות. השם Walk&amp;Run, האפליקציה, האתר, הטקסטים והעיצוב שייכים לגדי נשיא.</p>
@@ -99,10 +106,17 @@
     <li>💬 From the app: Settings → "Suggestions and feedback"</li>
   </ul>
 
-  <section class="support" hidden>
+  <section class="support">
     <h2>☕ Support Walk&amp;Run</h2>
     <p>The app is free and will stay free. If it helps you and you'd like to buy me a coffee, it helps pay for the developer account, the services and the time I put into it. Thank you!</p>
-    <a class="btn solid donate-link" href="" rel="noopener" target="_blank">☕ Donate</a>
+    <div class="bit">
+      <img src="img/bit-qr.png" alt="Bit payment QR code for Gadi Nassi" width="225" loading="lazy">
+      <div>
+        <p><b>Donate with Bit</b> (Israeli payment app)</p>
+        <p>Scan the code with your phone camera or the Bit app, and choose an amount.</p>
+        <a class="btn solid donate-link" href="" rel="noopener" target="_blank" hidden>☕ Donate</a>
+      </div>
+    </div>
   </section>
 
   <p class="note">© 2026 Gadi Nassi. All rights reserved. The Walk&amp;Run name, the app, this website, its texts and design belong to Gadi Nassi.</p>
@@ -119,12 +133,12 @@
   </span>
 </div></footer>
 <script>
-// The donation link. Empty = the support section stays hidden.
+// An extra donation link (e.g. PayPal). Empty = only the Bit code is shown.
 (function () {
   var DONATE_URL = '';
   if (!DONATE_URL) return;
   document.querySelectorAll('.donate-link').forEach(function (a) { a.href = DONATE_URL; });
-  document.querySelectorAll('section.support').forEach(function (s) { s.hidden = false; });
+  document.querySelectorAll('.donate-link').forEach(function (a) { a.hidden = false; });
 })();
 </script>
 </body>
