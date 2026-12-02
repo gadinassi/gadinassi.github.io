@@ -16,6 +16,17 @@
     try { document.dispatchEvent(new Event('langchange')); } catch (e) {}
   }
   apply(pick());
+  // A #link can match one copy per language: scroll to the copy that is shown.
+  function jump() {
+    var id = decodeURIComponent(location.hash.slice(1));
+    if (!id) return;
+    var els = document.querySelectorAll('[id="' + id.replace(/"/g, '') + '"]');
+    for (var i = 0; i < els.length; i++) {
+      if (els[i].offsetParent !== null) { els[i].scrollIntoView(); break; }
+    }
+  }
+  document.addEventListener('DOMContentLoaded', jump);
+  window.addEventListener('load', jump); // again once images have their size
   window.toggleLang = function () {
     var l = html.getAttribute('data-lang') === 'he' ? 'en' : 'he';
     try { localStorage.setItem('lang', l); } catch (e) {}

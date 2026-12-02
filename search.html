@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="he" dir="rtl" data-lang="he">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>חיפוש – Walk&amp;Run</title>
+<meta name="title-he" content="חיפוש באתר – Walk&amp;Run">
+<meta name="title-en" content="Search the site – Walk&amp;Run">
+<meta name="description" content="חיפוש במאמרים, במדריך ובהסברים על האפליקציה Walk&amp;Run. Search the Walk&amp;Run articles, guide and feature explanations.">
+<meta name="robots" content="noindex">
+<meta name="google-adsense-account" content="ca-pub-8028256336722063">
+<link rel="icon" href="img/icon-512.png">
+<link rel="stylesheet" href="style.css">
+<script src="lang.js"></script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8028256336722063" crossorigin="anonymous"></script>
+<style>
+.sbox { display: flex; gap: 8px; margin: 18px 0 8px; }
+.sbox input { flex: 1; font: inherit; font-size: 1.1rem; padding: 12px 16px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--card); color: var(--fg); min-width: 0; }
+.sbox input:focus { outline: 2px solid var(--accent2); outline-offset: 1px; }
+#count { color: var(--muted); font-size: .92rem; margin: 6px 0 14px; min-height: 1.2em; }
+.res { display: block; text-decoration: none; color: var(--fg); background: var(--card); border: 1px solid var(--line);
+  border-radius: 14px; padding: 14px 16px; margin: 0 0 10px; }
+.res:hover { border-color: var(--accent2); }
+.res .where { color: var(--muted); font-size: .85rem; }
+.res .head { font-weight: 700; font-size: 1.05rem; margin: 2px 0 4px; color: var(--accent2); }
+.res .snip { color: var(--muted); font-size: .95rem; margin: 0; }
+.res mark { background: var(--soft); color: var(--fg); border-radius: 3px; padding: 0 2px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips button { font: inherit; font-size: .92rem; border: 1px solid var(--line); background: var(--card); color: var(--fg);
+  border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <a class="brand" href="./"><img src="img/icon-512.png" alt=""><span dir="ltr">Walk&amp;Run</span></a>
+  <nav class="links">
+    <a href="search.html">🔍 <span data-l="he">חיפוש</span><span data-l="en">Search</span></a>
+    <a href="features.html"><span data-l="he">כל האפשרויות</span><span data-l="en">All features</span></a>
+    <a href="articles/"><span data-l="he">מאמרים</span><span data-l="en">Articles</span></a>
+    <a href="tools.html"><span data-l="he">מחשבונים</span><span data-l="en">Calculators</span></a>
+    <a href="./#download"><span data-l="he">הורדה</span><span data-l="en">Download</span></a>
+    <a href="about.html"><span data-l="he">אודות</span><span data-l="en">About</span></a>
+  </nav>
+  <button class="lang-btn" onclick="toggleLang()"><span data-l="he">English</span><span data-l="en">עברית</span></button>
+</div></header>
+
+<article class="guide">
+  <h1><span data-l="he">חיפוש באתר</span><span data-l="en">Search the site</span></h1>
+  <form class="sbox" role="search" onsubmit="return false">
+    <input id="q" type="search" autocomplete="off" autofocus aria-label="Search">
+  </form>
+  <div id="count"></div>
+  <div id="results"></div>
+  <div id="ideas">
+    <p class="note"><span data-l="he">לדוגמה:</span><span data-l="en">For example:</span></p>
+    <div class="chips" data-l="he">
+      <button>אינטרוולים</button><button>דופק</button><button>ירידה במשקל</button><button>נעליים</button><button>מסלול</button><button>חימום</button><button>גשם</button><button>AI</button>
+    </div>
+    <div class="chips" data-l="en">
+      <button>intervals</button><button>heart rate</button><button>weight loss</button><button>shoes</button><button>route</button><button>warm-up</button><button>rain</button><button>AI</button>
+    </div>
+  </div>
+</article>
+
+<footer><div class="wrap">
+  <span data-l="he">© 2026 גדי נשיא (Gadi Nassi). כל הזכויות שמורות.</span>
+  <span data-l="en">© 2026 Gadi Nassi. All rights reserved.</span>
+  <span>
+    <a href="./"><span data-l="he">דף הבית</span><span data-l="en">Home</span></a> ·
+    <a href="articles/"><span data-l="he">מאמרים</span><span data-l="en">Articles</span></a> ·
+    <a href="about.html"><span data-l="he">אודות</span><span data-l="en">About</span></a> ·
+    <a href="privacy.html"><span data-l="he">פרטיות</span><span data-l="en">Privacy</span></a>
+  </span>
+</div></footer>
+
+<script>
+(function () {
+  var data = null, q = document.getElementById('q'), out = document.getElementById('results'),
+      count = document.getElementById('count'), ideas = document.getElementById('ideas');
+  // Hebrew niqqud and case are ignored; so are a leading ו/ה/ב/ל/מ/ש in Hebrew words.
+  function norm(s) { return s.toLowerCase().replace(/[֑-ׇ]/g, '').replace(/[״"]/g, '"').replace(/[׳']/g, "'"); }
+  function esc(s) { return s.replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function lang() { return document.documentElement.getAttribute('data-lang') || 'he'; }
+  function terms(s) {
+    return norm(s).split(/[\s,.;:!?()\-–]+/).filter(function (t) { return t.length > 1 || /[0-9]/.test(t); });
+  }
+  function variants(t) { // "והליכה" also finds "הליכה"
+    var v = [t];
+    if (/^[א-ת]/.test(t) && t.length > 3 && 'והבלמש'.indexOf(t[0]) >= 0) v.push(t.slice(1));
+    return v;
+  }
+  function find(hay, t) { var v = variants(t); for (var i = 0; i < v.length; i++) { var k = hay.indexOf(v[i]); if (k >= 0) return [k, v[i].length]; } return null; }
+
+  function snippet(text, ts) {
+    var n = norm(text), at = -1;
+    for (var i = 0; i < ts.length && at < 0; i++) { var f = find(n, ts[i]); if (f) at = f[0]; }
+    var from = Math.max(0, at - 70), to = Math.min(text.length, (at < 0 ? 0 : at) + 170);
+    var s = text.slice(from, to), ns = norm(s), marks = [];
+    ts.forEach(function (t) { variants(t).forEach(function (v) { var k = 0; while ((k = ns.indexOf(v, k)) >= 0) { marks.push([k, k + v.length]); k += v.length; } }); });
+    marks.sort(function (a, b) { return a[0] - b[0]; });
+    var html = '', last = 0;
+    marks.forEach(function (m) { if (m[0] < last) return; html += esc(s.slice(last, m[0])) + '<mark>' + esc(s.slice(m[0], m[1])) + '</mark>'; last = m[1]; });
+    html += esc(s.slice(last));
+    return (from > 0 ? '… ' : '') + html + (to < text.length ? ' …' : '');
+  }
+
+  function run() {
+    var raw = q.value.trim(), ts = terms(raw), l = /[א-ת]/.test(raw) ? 'he' : lang();
+    try { history.replaceState(null, '', raw ? '?q=' + encodeURIComponent(raw) : location.pathname); } catch (e) {}
+    ideas.hidden = !!raw;
+    if (!data || !ts.length) { out.innerHTML = ''; count.textContent = ''; return; }
+    var hits = [];
+    data.forEach(function (e) {
+      if (e.l !== l) return;
+      var h = norm(e.h), t = norm(e.t), x = norm(e.x), score = 0;
+      for (var i = 0; i < ts.length; i++) {
+        var inH = find(h, ts[i]), inT = find(t, ts[i]), inX = find(x, ts[i]);
+        if (!inH && !inT && !inX) return;
+        score += (inH ? 10 : 0) + (inT ? 4 : 0) + (inX ? 1 + Math.min(3, x.split(ts[i]).length - 1) : 0);
+      }
+      if (norm(raw).length > 3 && (h + ' ' + x).indexOf(norm(raw)) >= 0) score += 8;
+      hits.push({ e: e, s: score });
+    });
+    hits.sort(function (a, b) { return b.s - a.s; });
+    // At most two sections from the same page, so one article does not fill the list.
+    var per = {}, shown = [];
+    hits.forEach(function (h) { per[h.e.u] = (per[h.e.u] || 0) + 1; if (per[h.e.u] <= 2 && shown.length < 30) shown.push(h); });
+    count.textContent = shown.length
+      ? (l === 'he' ? 'נמצאו ' + shown.length + ' תוצאות' : shown.length + ' result' + (shown.length > 1 ? 's' : ''))
+      : (l === 'he' ? 'לא נמצאו תוצאות. נסו מילה אחרת.' : 'No results. Try another word.');
+    out.innerHTML = shown.map(function (h) {
+      var e = h.e, href = e.u + '?lang=' + l + (e.a ? '#' + e.a : '');
+      var head = e.h && e.h !== e.t ? e.h : e.t;
+      return '<a class="res" href="' + esc(href) + '"><div class="where">' + esc(e.t) + '</div>' +
+        '<div class="head">' + esc(head) + '</div><p class="snip">' + snippet(e.x, ts) + '</p></a>';
+    }).join('');
+  }
+
+  q.addEventListener('input', run);
+  document.addEventListener('langchange', function () { q.placeholder = lang() === 'he' ? 'מה לחפש? למשל: אינטרוולים, דופק, נעליים' : 'Search, e.g. intervals, heart rate, shoes'; run(); });
+  document.querySelectorAll('.chips button').forEach(function (b) { b.addEventListener('click', function () { q.value = b.textContent; run(); q.focus(); }); });
+  q.placeholder = lang() === 'he' ? 'מה לחפש? למשל: אינטרוולים, דופק, נעליים' : 'Search, e.g. intervals, heart rate, shoes';
+  var start = new URLSearchParams(location.search).get('q');
+  if (start) q.value = start;
+  fetch('search.json').then(function (r) { return r.json(); }).then(function (d) { data = d; run(); })
+    .catch(function () { count.textContent = lang() === 'he' ? 'החיפוש לא נטען. נסו לרענן את הדף.' : 'Search did not load. Try reloading the page.'; });
+})();
+</script>
+</body>
+</html>
