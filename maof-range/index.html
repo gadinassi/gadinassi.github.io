@@ -613,11 +613,26 @@ function strategy(r){
 }
 
 /* ---------- אירועים ---------- */
+const MAP_IDS=["cDate","cVal","cType"];
+function store(key,text,statusId){
+  let msg='<p class="good">הפקיעות נשמרו בדפדפן הזה ויופיעו גם בכניסה הבאה.</p>';
+  try{localStorage.setItem(key,text);}catch(e){msg='<div class="warn">לא ניתן לשמור בדפדפן הזה. יהיה צריך לטעון שוב בכניסה הבאה.</div>';}
+  $(statusId).insertAdjacentHTML("beforeend",msg);
+}
 function ingest(text){
-  if(load(text)){try{localStorage.setItem("maofData",text);}catch(e){}}
+  if(load(text)){try{localStorage.removeItem("maofMap");}catch(e){} store("maofData",text,"status");}
 }
 function ingestFuture(text){
-  if(loadFuture(text)){try{localStorage.setItem("maofFuture",text);}catch(e){}}
+  if(loadFuture(text)) store("maofFuture",text,"statusF");
+}
+// קודם הנתונים ששמורים בדפדפן, ואם אין – הקובץ ששמור באתר (data/)
+async function restore(key,url,fn){
+  try{const saved=localStorage.getItem(key);if(saved){fn(saved);return true;}}catch(e){}
+  try{
+    const res=await fetch(url,{cache:"no-store"});
+    if(res.ok) fn(decode(await res.arrayBuffer()));
+  }catch(e){}
+  return false;
 }
 function wireInput(dropId,fileId,fn){
   const drop=$(dropId),input=$(fileId);
@@ -635,8 +650,11 @@ $("pasteBtnF").onclick=()=>ingestFuture($("pasteF").value);
 $("clearF").onclick=()=>{try{localStorage.removeItem("maofFuture");}catch(e){}location.reload();};
 $("expiry").onchange=pickExpiry;
 $("pasteBtn").onclick=()=>ingest($("paste").value);
-$("clear").onclick=()=>{try{localStorage.removeItem("maofData");}catch(e){}location.reload();};
-["cDate","cVal","cType"].forEach(id=>$(id).onchange=build);
+$("clear").onclick=()=>{try{localStorage.removeItem("maofData");localStorage.removeItem("maofMap");}catch(e){}location.reload();};
+["cDate","cVal","cType"].forEach(id=>$(id).onchange=()=>{
+  try{localStorage.setItem("maofMap",JSON.stringify(["cDate","cVal","cType"].map(i=>$(i).value)));}catch(e){}
+  build();
+});
 ["cur","from","horizon","days","width","low","high","mult","t1","t2","t3","rd","rp"].forEach(id=>$(id).addEventListener("input",render));
 SET_IDS.forEach(id=>$(id).addEventListener("input",saveSettings));
 $("reset").onclick=resetSettings;
@@ -674,8 +692,14 @@ if(LIVE_URL){refreshIndex();setInterval(refreshIndex,5000);}
 
 loadSettings();setDays();
 summary();
-try{const saved=localStorage.getItem("maofData");if(saved)load(saved);}catch(e){}
-try{const saved=localStorage.getItem("maofFuture");if(saved)loadFuture(saved);}catch(e){}
+restore("maofData","data/history.csv",load).then(local=>{
+  if(!local) return;
+  try{
+    const map=JSON.parse(localStorage.getItem("maofMap"));
+    if(map){MAP_IDS.forEach((id,i)=>$(id).value=map[i]);build();}
+  }catch(e){}
+});
+restore("maofFuture","data/future.csv",loadFuture);
 </script>
 </body>
 </html>
