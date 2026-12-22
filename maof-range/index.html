@@ -78,6 +78,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
     <li>הורד את הקובץ בלחיצה על <b>CSV</b> או <b>TSV</b>.</li>
     <li>גרור את הקובץ לכאן, או הדבק את הטבלה.</li>
   </ol>
+  <label>סיסמת שמירה לשרת (הזן לפני בחירת הקובץ)<input type="password" id="pw" autocomplete="current-password"></label>
   <div class="drop" id="drop">גרור קובץ לכאן, או <input type="file" id="file" accept=".csv,.tsv,.txt"></div>
   <details><summary>הדבקת טבלה</summary><textarea id="paste" placeholder="תאריך,סוג,מחיר קובע"></textarea><button type="button" id="pasteBtn">טען טקסט מודבק</button></details>
   <div id="mapping" class="row hidden" style="margin-top:10px">
@@ -96,6 +97,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
     <li>הורד את הקובץ בלחיצה על <b>CSV</b> או <b>TSV</b>.</li>
     <li>גרור את הקובץ לכאן, או הדבק את הטבלה. נלקחות פקיעות חודשיות בלבד.</li>
   </ol>
+  <label>סיסמת שמירה לשרת (הזן לפני בחירת הקובץ)<input type="password" id="pwF" autocomplete="current-password"></label>
   <div class="drop" id="dropF">גרור קובץ לכאן, או <input type="file" id="fileF" accept=".csv,.tsv,.txt"></div>
   <details><summary>הדבקת טבלה</summary><textarea id="pasteF" placeholder="תאריך,סוג מועד הפקיעה"></textarea><button type="button" id="pasteBtnF">טען טקסט מודבק</button></details>
   <div id="statusF"></div>
@@ -613,23 +615,44 @@ function strategy(r){
 }
 
 /* ---------- אירועים ---------- */
+const WORKER_URL=""; // כתובת ה-Worker ב-Cloudflare, בלי / בסוף. ריק = בלי רענון ובלי שמירה בשרת
 const MAP_IDS=["cDate","cVal","cType"];
+async function upload(name,text,statusId,pwId){
+  if(!WORKER_URL) return;
+  const say=(c,m)=>$(statusId).insertAdjacentHTML("beforeend",'<div class="'+c+'">'+m+'</div>');
+  const pw=$(pwId).value;
+  if(!pw){say("warn","לא הוזנה סיסמה, ולכן הקובץ לא נשמר בשרת.");return;}
+  try{
+    const res=await fetch(WORKER_URL+"/data/"+name,{method:"PUT",headers:{Authorization:"Bearer "+encodeURIComponent(pw),"Content-Type":"text/plain; charset=utf-8"},body:text});
+    if(res.ok) say("good","נשמר בשרת. יופיע בכל מכשיר.");
+    else say("warn",res.status===401?"סיסמה שגויה. הקובץ לא נשמר בשרת.":"השמירה בשרת נכשלה ("+res.status+").");
+  }catch(e){say("warn","אין חיבור לשרת. הקובץ לא נשמר בו.");}
+}
 function store(key,text,statusId){
   let msg='<p class="good">הפקיעות נשמרו בדפדפן הזה ויופיעו גם בכניסה הבאה.</p>';
   try{localStorage.setItem(key,text);}catch(e){msg='<div class="warn">לא ניתן לשמור בדפדפן הזה. יהיה צריך לטעון שוב בכניסה הבאה.</div>';}
   $(statusId).insertAdjacentHTML("beforeend",msg);
 }
 function ingest(text){
-  if(load(text)){try{localStorage.removeItem("maofMap");}catch(e){} store("maofData",text,"status");}
+  if(load(text)){try{localStorage.removeItem("maofMap");}catch(e){} store("maofData",text,"status"); upload("history",text,"status","pw");}
 }
 function ingestFuture(text){
-  if(loadFuture(text)) store("maofFuture",text,"statusF");
+  if(loadFuture(text)){store("maofFuture",text,"statusF"); upload("future",text,"statusF","pwF");}
 }
-// קודם הנתונים ששמורים בדפדפן, ואם אין – הקובץ ששמור באתר (data/)
-async function restore(key,url,fn){
-  try{const saved=localStorage.getItem(key);if(saved){fn(saved);return true;}}catch(e){}
+// סדר הטעינה: השרת, אחר כך הדפדפן, ולבסוף קובץ ששמור באתר (data/).
+// מחזיר true כשהנתון שנטען הוא זה ששמור בדפדפן.
+async function restore(key,name,fn){
+  let saved=null;
+  try{saved=localStorage.getItem(key);}catch(e){}
+  if(WORKER_URL){
+    try{
+      const res=await fetch(WORKER_URL+"/data/"+name,{cache:"no-store",signal:AbortSignal.timeout(6000)});
+      if(res.ok){const text=await res.text();fn(text);return text===saved;}
+    }catch(e){}
+  }
+  if(saved){fn(saved);return true;}
   try{
-    const res=await fetch(url,{cache:"no-store"});
+    const res=await fetch("data/"+name+".csv",{cache:"no-store"});
     if(res.ok) fn(decode(await res.arrayBuffer()));
   }catch(e){}
   return false;
@@ -673,7 +696,7 @@ $("legs").addEventListener("click",e=>{
 });
 let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(render,150);});
 /* ---------- רענון המדד כל 5 שניות ---------- */
-const LIVE_URL=""; // כתובת ה-Worker ב-Cloudflare. ריק = בלי רענון
+const LIVE_URL=WORKER_URL;
 let inFlight=false;
 async function refreshIndex(){
   if(!LIVE_URL||inFlight||document.hidden) return;
@@ -692,14 +715,14 @@ if(LIVE_URL){refreshIndex();setInterval(refreshIndex,5000);}
 
 loadSettings();setDays();
 summary();
-restore("maofData","data/history.csv",load).then(local=>{
+restore("maofData","history",load).then(local=>{
   if(!local) return;
   try{
     const map=JSON.parse(localStorage.getItem("maofMap"));
     if(map){MAP_IDS.forEach((id,i)=>$(id).value=map[i]);build();}
   }catch(e){}
 });
-restore("maofFuture","data/future.csv",loadFuture);
+restore("maofFuture","future",loadFuture);
 </script>
 </body>
 </html>
