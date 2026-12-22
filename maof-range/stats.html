@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>נתונים – מעו"ף ת"א 35</title>
+<meta name="google-adsense-account" content="ca-pub-8028256336722063">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8028256336722063" crossorigin="anonymous"></script>
+<script src="config.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f6f4;--card:#fff;--ink:#17171a;--ink2:#5c5c63;--line:#e3e3df;--s1:#2a78d6;--s2:#eb6834}
+@media (prefers-color-scheme:dark){:root{--bg:#101011;--card:#191919;--ink:#f2f2f0;--ink2:#a9a9ae;--line:#303033;--s1:#3987e5;--s2:#d95926}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",Arial,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0}h2{font-size:17px;margin:0 0 8px}
+a{color:var(--s1)}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:14px 0}
+.muted{color:var(--ink2);font-size:13px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:10px}
+input,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button{cursor:pointer}button[aria-pressed="true"]{border-color:var(--s1);font-weight:600}
+label{display:flex;flex-direction:column;font-size:12px;color:var(--ink2)}
+.chart{position:relative;direction:ltr}.chart svg{width:100%;height:auto;display:block}
+.chart text{fill:var(--ink2);font-size:12px}
+.tip{position:absolute;top:4px;display:none;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px;white-space:nowrap;direction:rtl}
+.legend{display:flex;gap:18px;font-size:13px;flex-wrap:wrap}
+.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-inline-end:6px}
+.scroll{overflow:auto;max-height:480px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:center;white-space:nowrap}
+th{color:var(--ink2);position:sticky;top:0;background:var(--card)}
+.num{direction:ltr;unicode-bidi:isolate}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>נתונים – מעו"ף ת"א 35</h1>
+<a href="./">חזרה לבדיקת הטווח</a>
+<div class="row" role="group" aria-label="סוג הנתונים">
+  <button type="button" id="tabDaily" aria-pressed="true">סטטיסטיקה יומית</button>
+  <button type="button" id="tabMonthly" aria-pressed="false">פקיעות חודשיות</button>
+</div>
+<p id="status" class="muted" aria-live="polite"></p>
+
+<section id="box1"><h2 id="h1"></h2><div class="legend" id="legend1"></div><div class="chart" id="chart1"></div></section>
+<section id="box2"><h2 id="h2"></h2><div class="chart" id="chart2"></div></section>
+<section id="box3">
+  <h2>טבלה</h2>
+  <div class="row"><button type="button" id="copy">העתק כ-CSV</button></div>
+  <div class="scroll" id="table"></div>
+</section>
+
+<section id="manual">
+  <h2>שמירה ידנית</h2>
+  <div class="row">
+    <label>סיסמה<input type="password" id="pw" autocomplete="current-password"></label>
+    <button type="button" id="saveNow">שמור את היום עכשיו</button>
+  </div>
+</section>
+<p class="muted"><a href="/privacy.html">מדיניות פרטיות</a> · האתר מציג פרסומות של Google AdSense.</p>
+</main>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const WORKER_URL=window.MAOF_WORKER_URL||"";
+const fmt=(v,d=2)=>v===null||v===undefined?"–":Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const num=v=>'<span class="num">'+v+'</span>';
+const day=d=>d?d.split("-").reverse().join("/"):"–";
+let tab="daily",daily=[],dailyMsg="טוען…";
+
+function monthly(){
+  try{
+    const a=JSON.parse(localStorage.getItem("maofSeries"))||[];
+    return a.map((x,i)=>({day:x.day,value:x.value,change:i?(x.value/a[i-1].value-1)*100:null}));
+  }catch(e){return [];}
+}
+
+/* ---------- גרף: קווים או עמודות ---------- */
+function chart(id,days,series,bars,unit){
+  const el=$(id),W=Math.max(300,el.clientWidth),H=280,l=64,r=12,t=12,b=30;
+  const all=series.flatMap(s=>s.values).filter(v=>v!==null);
+  if(!all.length){el.innerHTML='<p class="muted">אין עדיין נתונים להצגה.</p>';return;}
+  let lo=Math.min(...all),hi=Math.max(...all);
+  if(bars){lo=Math.min(lo,0);hi=Math.max(hi,0);}
+  if(lo===hi){lo-=1;hi+=1;}
+  const n=days.length,step=(W-l-r)/(bars?n:Math.max(n-1,1));
+  const x=i=>bars?l+(i+.5)*step:(n===1?(l+W-r)/2:l+i*step);
+  const y=v=>t+(hi-v)/(hi-lo)*(H-t-b);
+  let s="";
+  for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;s+='<line x1="'+l+'" x2="'+(W-r)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(l-6)+'" y="'+(y(v)+4)+'" text-anchor="end" direction="ltr">'+fmt(v,hi-lo<20?1:0)+unit+'</text>';}
+  const ticks=Math.min(n,W<600?3:6);
+  for(let k=0;k<ticks;k++){const i=ticks===1?0:Math.round(k*(n-1)/(ticks-1));const a=ticks===1?"middle":k===0?"start":k===ticks-1?"end":"middle";s+='<text x="'+x(i)+'" y="'+(H-8)+'" text-anchor="'+a+'" direction="ltr">'+day(days[i])+'</text>';}
+  series.forEach(se=>{
+    if(bars){
+      const w=Math.max(1,Math.min(step-2,28));
+      se.values.forEach((v,i)=>{if(v!==null)s+='<rect x="'+(x(i)-w/2)+'" y="'+Math.min(y(v),y(0))+'" width="'+w+'" height="'+Math.abs(y(v)-y(0))+'" fill="'+se.color+'"/>';});
+    }else{
+      let path="",pen=false;
+      se.values.forEach((v,i)=>{if(v===null){pen=false;return;}path+=(pen?"L":"M")+x(i).toFixed(1)+" "+y(v).toFixed(1);pen=true;});
+      s+='<path d="'+path+'" fill="none" stroke="'+se.color+'" stroke-width="2"/>';
+      if(n<40) se.values.forEach((v,i)=>{if(v!==null)s+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="4" fill="'+se.color+'"/>';});
+    }
+  });
+  if(bars) s+='<line x1="'+l+'" x2="'+(W-r)+'" y1="'+y(0)+'" y2="'+y(0)+'" stroke="var(--ink2)"/>';
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img">'+s+'</svg><div class="tip"></div>';
+  const svg=el.querySelector("svg"),tip=el.querySelector(".tip");
+  svg.onpointermove=svg.onpointerdown=e=>{
+    const box=svg.getBoundingClientRect(),vx=(e.clientX-box.left)/box.width*W;
+    const i=Math.max(0,Math.min(n-1,bars?Math.floor((vx-l)/step):Math.round((vx-l)/step)));
+    tip.innerHTML=day(days[i])+series.map(se=>"<br>"+se.name+": "+num(fmt(se.values[i])+unit)).join("");
+    tip.style.display="block";
+    const px=x(i)/W*box.width;
+    tip.style.left=Math.max(0,Math.min(px>box.width/2?px-tip.offsetWidth-10:px+10,box.width-tip.offsetWidth))+"px";
+  };
+  svg.onpointerleave=()=>tip.style.display="none";
+}
+
+/* ---------- תצוגה ---------- */
+function columns(){
+  return tab==="daily"
+    ?[["יום","day",day],["מדד","index_value",fmt],["פקיעה אחרונה","expiry_day",day],["שער הפקיעה","expiry_value",fmt],["מרחק (נק')","distance_points",fmt],["מרחק (%)","distance_pct",fmt]]
+    :[["תאריך פקיעה","day",day],["שער הפקיעה","value",fmt],["שינוי (%)","change",fmt]];
+}
+function render(){
+  const isDaily=tab==="daily";
+  const rows=isDaily?[...daily].reverse():monthly(); // מהישן לחדש
+  const days=rows.map(r=>r.day),val=k=>rows.map(r=>r[k]===null||r[k]===undefined?null:Number(r[k]));
+  $("tabDaily").setAttribute("aria-pressed",isDaily);$("tabMonthly").setAttribute("aria-pressed",!isDaily);
+  $("manual").hidden=!isDaily;
+  $("status").textContent=isDaily?dailyMsg:(rows.length?rows.length+" פקיעות חודשיות.":"אין פקיעות בדפדפן הזה. טען אותן בדף הראשי.");
+  $("box1").hidden=$("box2").hidden=$("box3").hidden=!rows.length;
+  if(!rows.length) return;
+  if(isDaily){
+    const s=[{name:"מדד",color:"var(--s1)",values:val("index_value")},{name:"פקיעה אחרונה",color:"var(--s2)",values:val("expiry_value")}];
+    $("h1").textContent="מדד מול הפקיעה האחרונה";
+    $("legend1").innerHTML=s.map(x=>'<span><i style="background:'+x.color+'"></i>'+x.name+'</span>').join("");
+    chart("chart1",days,s,false,"");
+    $("h2").textContent="מרחק מהפקיעה האחרונה (%)";
+    chart("chart2",days,[{name:"מרחק",color:"var(--s1)",values:val("distance_pct")}],true,"%");
+  }else{
+    $("h1").textContent="שער הפקיעה החודשית";$("legend1").innerHTML="";
+    chart("chart1",days,[{name:"שער",color:"var(--s1)",values:val("value")}],false,"");
+    $("h2").textContent="שינוי מפקיעה לפקיעה (%)";
+    chart("chart2",days,[{name:"שינוי",color:"var(--s1)",values:val("change")}],true,"%");
+  }
+  const cols=columns();
+  $("table").innerHTML='<table><thead><tr>'+cols.map(c=>"<th>"+c[0]+"</th>").join("")+'</tr></thead><tbody>'+
+    [...rows].reverse().map(r=>"<tr>"+cols.map(c=>"<td>"+num(c[2](r[c[1]]))+"</td>").join("")+"</tr>").join("")+'</tbody></table>';
+}
+
+async function loadDaily(){
+  if(!WORKER_URL){dailyMsg="השרת עדיין לא מחובר, ולכן אין סטטיסטיקה שמורה.";render();return;}
+  try{
+    const res=await fetch(WORKER_URL+"/stats",{cache:"no-store"});
+    if(!res.ok) throw new Error(res.status);
+    daily=await res.json();
+    dailyMsg=daily.length?daily.length+" ימים שמורים.":"עדיין לא נשמרו ימים.";
+  }catch(e){dailyMsg="טעינת הסטטיסטיקה נכשלה.";}
+  render();
+}
+$("tabDaily").onclick=()=>{tab="daily";render();};
+$("tabMonthly").onclick=()=>{tab="monthly";render();};
+$("copy").onclick=async()=>{
+  const cols=columns(),rows=tab==="daily"?daily:monthly();
+  const csv=[cols.map(c=>c[1]).join(","),...rows.map(r=>cols.map(c=>r[c[1]]??"").join(","))].join("\n");
+  try{await navigator.clipboard.writeText(csv);$("status").textContent="הועתק.";}catch(e){$("status").textContent="ההעתקה נחסמה בדפדפן.";}
+};
+$("saveNow").onclick=async()=>{
+  if(!WORKER_URL) return;
+  try{
+    const res=await fetch(WORKER_URL+"/stats",{method:"POST",headers:{Authorization:"Bearer "+encodeURIComponent($("pw").value)}});
+    const d=await res.json();
+    if(!res.ok){$("status").textContent=res.status===401?"סיסמה שגויה.":"השמירה נכשלה.";return;}
+    if(d.saved) await loadDaily(); else $("status").textContent="לא נשמר: נראה שאין היום מסחר.";
+  }catch(e){$("status").textContent="אין חיבור לשרת.";}
+};
+let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(render,150);});
+render();loadDaily();
+</script>
+</body>
+</html>
