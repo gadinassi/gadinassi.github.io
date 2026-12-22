@@ -23,8 +23,6 @@ input[type=number]{width:120px}
 button{cursor:pointer}
 button:hover{border-color:var(--s1)}
 textarea{width:100%;min-height:90px;direction:ltr}
-#drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center}
-#drop.over{border-color:var(--s1)}
 .warn{background:var(--warnbg);border-radius:6px;padding:8px 10px;margin-top:8px;font-size:13px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .tile{border:1px solid var(--line);border-radius:8px;padding:10px}
@@ -44,6 +42,13 @@ td.hi{background:var(--hi)}td.mid{background:var(--mid)}td.lo{background:var(--l
 .legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-inline-end:6px}
 .good{color:var(--good)}.bad{color:var(--bad)}
 .hidden{display:none}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(720px,94vw);max-height:90vh;overflow:auto}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.dhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dhead h2{margin:0}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center}
+.drop.over{border-color:var(--s1)}
+#mainBar button{font-weight:600}
 </style>
 <meta name="google-adsense-account" content="ca-pub-8028256336722063">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8028256336722063" crossorigin="anonymous"></script>
@@ -53,34 +58,57 @@ td.hi{background:var(--hi)}td.mid{background:var(--mid)}td.lo{background:var(--l
 <h1>בדיקת טווח לאסטרטגיות מעו"ף – ת"א 35</h1>
 <div class="muted">הסתברויות היסטוריות לפי פקיעות חודשיות בלבד. אין כאן תחזית או ייעוץ השקעות.</div>
 
-<section>
-  <h2>1. טעינת נתוני הפקיעות מאתר הבורסה</h2>
+<section id="mainBar">
+  <div class="row">
+    <button type="button" data-open="dlgHist">טעינת פקיעות היסטוריות</button>
+    <button type="button" data-open="dlgFut">טעינת פקיעות עתידיות</button>
+  </div>
+  <div id="summary" class="muted" style="margin-top:8px"></div>
+</section>
+
+<dialog id="dlgHist" aria-labelledby="hHist">
+  <div class="dhead"><h2 id="hHist">פקיעות היסטוריות</h2><button type="button" data-close="1">סגור</button></div>
   <ol class="muted">
-    <li>פתח את <a href="https://market.tase.co.il/he/market_data/derivatives/01/exercise_expiration/historical?yTo=2026&mFrom=1&yFrom=2005&mTo=12" target="_blank" rel="noopener">דף הפקיעות ההיסטוריות של הבורסה</a> (הקישור מכסה 2005 עד סוף 2026).</li>
-    <li>לחץ על <b>CSV</b> או <b>TSV</b> והורד את הקובץ.</li>
-    <li>גרור את הקובץ לכאן. אפשר גם להדביק את הטבלה.</li>
+    <li>פתח את <a href="https://market.tase.co.il/he/market_data/derivatives/01/exercise_expiration/historical?yTo=2026&mFrom=1&yFrom=2005&mTo=12" target="_blank" rel="noopener">דף הפקיעות ההיסטוריות של הבורסה</a>.</li>
+    <li>הורד את הקובץ בלחיצה על <b>CSV</b> או <b>TSV</b>.</li>
+    <li>גרור את הקובץ לכאן, או הדבק את הטבלה.</li>
   </ol>
-  <div id="drop">גרור קובץ CSV / TSV לכאן, או <input type="file" id="file" accept=".csv,.tsv,.txt"></div>
-  <details><summary>הדבקת טבלה</summary><textarea id="paste" placeholder="תאריך,סוג,מחיר קובע"></textarea><button id="pasteBtn">טען טקסט מודבק</button></details>
+  <div class="drop" id="drop">גרור קובץ לכאן, או <input type="file" id="file" accept=".csv,.tsv,.txt"></div>
+  <details><summary>הדבקת טבלה</summary><textarea id="paste" placeholder="תאריך,סוג,מחיר קובע"></textarea><button type="button" id="pasteBtn">טען טקסט מודבק</button></details>
   <div id="mapping" class="row hidden" style="margin-top:10px">
     <label>עמודת תאריך<select id="cDate"></select></label>
     <label>עמודת מחיר פקיעה<select id="cVal"></select></label>
     <label>עמודת סוג (חודשי/שבועי)<select id="cType"></select></label>
-    <button id="clear">מחק נתונים שמורים</button>
+    <button type="button" id="clear">מחק נתונים שמורים</button>
   </div>
   <div id="status"></div>
-</section>
+</dialog>
+
+<dialog id="dlgFut" aria-labelledby="hFut">
+  <div class="dhead"><h2 id="hFut">פקיעות עתידיות</h2><button type="button" data-close="1">סגור</button></div>
+  <ol class="muted">
+    <li>פתח את <a href="https://market.tase.co.il/he/market_data/derivatives/01/exercise_expiration/future" target="_blank" rel="noopener">דף הפקיעות העתידיות של הבורסה</a>.</li>
+    <li>הורד את הקובץ בלחיצה על <b>CSV</b> או <b>TSV</b>.</li>
+    <li>גרור את הקובץ לכאן, או הדבק את הטבלה. נלקחות פקיעות חודשיות בלבד.</li>
+  </ol>
+  <div class="drop" id="dropF">גרור קובץ לכאן, או <input type="file" id="fileF" accept=".csv,.tsv,.txt"></div>
+  <details><summary>הדבקת טבלה</summary><textarea id="pasteF" placeholder="תאריך,סוג מועד הפקיעה"></textarea><button type="button" id="pasteBtnF">טען טקסט מודבק</button></details>
+  <div id="statusF"></div>
+  <div class="scroll" id="futTbl"></div>
+  <button type="button" id="clearF" class="hidden">מחק נתונים שמורים</button>
+</dialog>
 
 <div id="app" class="hidden">
 <section>
   <h2>2. נתוני בסיס</h2>
   <div class="row">
+    <label id="expWrap" class="hidden">פקיעה לבדיקה<select id="expiry"></select></label>
     <label>מדד נוכחי<input type="number" id="cur" step="0.01" value="4231.96"></label>
     <label>משנת<select id="from"></select></label>
-    <label>אופק הבדיקה<select id="horizon"><option value="month">חודש מלא (פקיעה לפקיעה)</option><option value="days">ימים שנותרו (קירוב √זמן)</option></select></label>
-    <label>ימי מסחר שנותרו<input type="number" id="days" min="1" max="23" value="2"></label>
+    <label>אופק הבדיקה<select id="horizon"><option value="month">חודש מלא (פקיעה לפקיעה)</option><option value="days">עד הפקיעה (קירוב √זמן)</option></select></label>
+    <label>ימי מסחר שנותרו<input type="number" id="days" min="1" max="250" value="2"></label>
   </div>
-  <div class="muted">ערך ברירת המחדל של המדד הוא הסגירה של 21/12/2026 (4,231.96). עדכן אותו לפני השימוש. הפקיעה החודשית הקרובה לפי לוח הבורסה היא 25/12/2026.</div>
+  <div class="muted">ערך ברירת המחדל של המדד הוא הסגירה של 21/12/2026 (4,231.96). עדכן אותו לפני השימוש. ימי המסחר מחושבים לפי שני–שישי בלי חגים, ואפשר לתקן אותם ידנית.</div>
   <div id="hzWarn"></div>
   <div class="tiles" id="tiles" style="margin-top:12px"></div>
 </section>
@@ -235,7 +263,7 @@ function build(){
   out.forEach(x=>{const k=x.d.getUTCFullYear()+"-"+x.d.getUTCMonth();const p=byMonth.get(k);if(p&&Math.abs(p.v-x.v)>0.01)conflicts++;byMonth.set(k,x);});
   series=[...byMonth.values()];
   if(conflicts) warns.push("נמצאו "+conflicts+" חודשים עם יותר מערך אחד. נלקח הערך המאוחר. בדוק את בחירת העמודות.");
-  if(series.length<13){status("נמצאו רק "+series.length+" פקיעות חודשיות. נדרשות לפחות 13. בדוק את בחירת העמודות.");$("app").classList.add("hidden");return false;}
+  if(series.length<13){status("נמצאו רק "+series.length+" פקיעות חודשיות. נדרשות לפחות 13. בדוק את בחירת העמודות.");$("app").classList.add("hidden");summary();return false;}
   let gaps=0,big=0;
   series.forEach((x,i)=>{
     x.r=null;if(!i)return;
@@ -253,10 +281,53 @@ function build(){
   $("from").innerHTML=years.slice(0,-1).map(y=>"<option>"+y+"</option>").join("");
   $("app").classList.remove("hidden");
   applyPreset();
+  summary();
   return true;
 }
 function status(msg,warns=[]){
   $("status").innerHTML='<p>'+msg+'</p>'+warns.map(w=>'<div class="warn">'+w+'</div>').join("");
+}
+
+/* ---------- פקיעות עתידיות ---------- */
+let future=[];
+function todayUTC(){const n=new Date();return new Date(Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()));}
+function tradingDays(to){
+  let n=0;
+  for(let t=todayUTC().getTime()+864e5;t<=to.getTime();t+=864e5){const w=new Date(t).getUTCDay();if(w>=1&&w<=5)n++;}
+  return n;
+}
+function futStatus(msg,warns=[]){
+  $("statusF").innerHTML='<p>'+msg+'</p>'+warns.map(w=>'<div class="warn">'+w+'</div>').join("");
+}
+function loadFuture(txt){
+  const rows=splitRows(txt).filter(r=>r.some(c=>parseDate(c)));
+  if(!rows.length){futStatus("לא נמצאו תאריכים בקובץ.");return false;}
+  const warns=[],typed=rows.some(r=>r.some(c=>/חודשי|monthly/i.test(c)));
+  let items=rows.filter(r=>!typed||r.some(c=>/חודשי|monthly/i.test(c))).map(r=>parseDate(r.find(c=>parseDate(c))));
+  items=items.filter(d=>d>=todayUTC()).sort((a,b)=>a-b);
+  const map=new Map();
+  items.forEach(d=>map.set(typed?d.getTime():d.getUTCFullYear()+"-"+d.getUTCMonth(),d));
+  if(!typed) warns.push("אין עמודת סוג, ולכן נלקח התאריך האחרון בכל חודש. בדוק את הרשימה.");
+  if(!map.size){futStatus("לא נמצאו פקיעות חודשיות עתידיות. ודא שזה הקובץ מדף הפקיעות העתידיות.");return false;}
+  future=[...map.values()];
+  futStatus("נטענו "+future.length+" פקיעות חודשיות עתידיות.",warns);
+  $("futTbl").innerHTML='<table><thead><tr><th>תאריך פקיעה</th><th>ימי מסחר (משוער)</th></tr></thead><tbody>'+future.map(d=>'<tr><td>'+dstr(d)+'</td><td>'+tradingDays(d)+'</td></tr>').join("")+'</tbody></table>';
+  $("expiry").innerHTML=future.map((d,i)=>'<option value="'+i+'">'+dstr(d)+'</option>').join("");
+  $("expWrap").classList.remove("hidden");$("clearF").classList.remove("hidden");
+  $("horizon").value="days";
+  pickExpiry();
+  return true;
+}
+function pickExpiry(){
+  const d=future[+$("expiry").value];if(!d)return;
+  $("days").value=Math.max(tradingDays(d),1);
+  summary();render();
+}
+function summary(){
+  const h=series.length?"היסטוריה: "+series.length+" פקיעות חודשיות, עד "+dstr(lastExp().d)+".":"היסטוריה: לא נטענה. טען אותה כדי לראות את הניתוח.";
+  const d=future[+$("expiry").value];
+  const f=d?"פקיעה לבדיקה: "+dstr(d)+".":"פקיעות עתידיות: לא נטענו.";
+  $("summary").innerHTML=h+" "+f;
 }
 
 /* ---------- סטטיסטיקה ---------- */
@@ -264,7 +335,7 @@ function returns(){
   const from=+$("from").value;
   let r=series.filter(x=>x.r!==null&&x.d.getUTCFullYear()>=from).map(x=>x.r);
   if($("horizon").value==="days"){
-    const k=Math.sqrt(Math.min(Math.max(+$("days").value||1,1),21)/21);
+    const k=Math.sqrt(Math.max(+$("days").value||1,1)/21);
     r=r.map(v=>v*k);
   }
   return r;
@@ -467,12 +538,24 @@ function strategy(r){
 function ingest(text){
   if(load(text)){try{localStorage.setItem("maofData",text);}catch(e){}}
 }
-async function readFile(f){if(f)ingest(decode(await f.arrayBuffer()));}
-$("file").onchange=e=>readFile(e.target.files[0]);
-const drop=$("drop");
-drop.ondragover=e=>{e.preventDefault();drop.classList.add("over");};
-drop.ondragleave=()=>drop.classList.remove("over");
-drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over");readFile(e.dataTransfer.files[0]);};
+function ingestFuture(text){
+  if(loadFuture(text)){try{localStorage.setItem("maofFuture",text);}catch(e){}}
+}
+function wireInput(dropId,fileId,fn){
+  const drop=$(dropId),input=$(fileId);
+  const read=async f=>{if(f)fn(decode(await f.arrayBuffer()));};
+  input.onchange=()=>{read(input.files[0]);};
+  drop.ondragover=e=>{e.preventDefault();drop.classList.add("over");};
+  drop.ondragleave=()=>drop.classList.remove("over");
+  drop.ondrop=e=>{e.preventDefault();drop.classList.remove("over");read(e.dataTransfer.files[0]);};
+}
+wireInput("drop","file",ingest);
+wireInput("dropF","fileF",ingestFuture);
+document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>$(b.dataset.open).showModal());
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+$("pasteBtnF").onclick=()=>ingestFuture($("pasteF").value);
+$("clearF").onclick=()=>{try{localStorage.removeItem("maofFuture");}catch(e){}location.reload();};
+$("expiry").onchange=pickExpiry;
 $("pasteBtn").onclick=()=>ingest($("paste").value);
 $("clear").onclick=()=>{try{localStorage.removeItem("maofData");}catch(e){}location.reload();};
 ["cDate","cVal","cType"].forEach(id=>$(id).onchange=build);
@@ -490,7 +573,9 @@ $("legs").addEventListener("click",e=>{
   legs.splice(+e.target.closest("tr").dataset.i,1);drawLegs();render();
 });
 let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(render,150);});
+summary();
 try{const saved=localStorage.getItem("maofData");if(saved)load(saved);}catch(e){}
+try{const saved=localStorage.getItem("maofFuture");if(saved)loadFuture(saved);}catch(e){}
 </script>
 </body>
 </html>
