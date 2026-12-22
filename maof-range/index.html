@@ -124,6 +124,11 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
     <label>היסטוריה משנת<select id="from"></select></label>
     <label>אופק הבדיקה<select id="horizon"><option value="days">לפי הימים שנותרו</option><option value="month">חודש מלא</option></select></label>
   </div>
+  <h3>טווח לקראת פקיעה</h3>
+  <div class="row">
+    <label>פעיל כשנותרו עד (ימי מסחר)<input type="number" id="rd" min="0" max="23" value="5"></label>
+    <label>טווח בנקודות לכל צד<input type="number" id="rp" min="0" step="10" value="100"></label>
+  </div>
   <h3>ספי צבע (סיכוי באחוזים)</h3>
   <div class="row">
     <label>אדום – מ-<input type="number" id="t1" min="1" max="60" value="30"></label>
@@ -344,7 +349,7 @@ function defaultExpiry(){
 }
 const chosenExpiry=()=>future[+$("expiry").value]||defaultExpiry();
 function setDays(){$("days").value=Math.max(tradingDays(chosenExpiry()),1);}
-const SET_IDS=["t1","t2","t3","width","horizon"];
+const SET_IDS=["t1","t2","t3","width","horizon","rd","rp"];
 function saveSettings(){try{localStorage.setItem("maofSettings",JSON.stringify(Object.fromEntries(SET_IDS.map(i=>[i,$(i).value]))));}catch(e){}}
 function loadSettings(){try{const o=JSON.parse(localStorage.getItem("maofSettings")||"{}");SET_IDS.forEach(i=>{if(o[i]!==undefined)$(i).value=o[i];});}catch(e){}}
 function resetSettings(){
@@ -411,7 +416,7 @@ const LEVELS=[
   {name:"בינוני-גבוה",color:"#f5b800"},
   {name:"בינוני-נמוך",color:"#fff09a"},
   {name:"נמוך",color:"#46a758"}];
-const DEF={t1:30,t2:15,t3:5,width:"auto",horizon:"days"};
+const DEF={t1:30,t2:15,t3:5,width:"auto",horizon:"days",rd:5,rp:100};
 function limits(){return [$("t1").value,$("t2").value,$("t3").value].map(v=>(+v||0)/100).sort((a,b)=>b-a);}
 function level(p){const t=limits();return p>=t[0]?0:p>=t[1]?1:p>=t[2]?2:3;}
 function cls(p){return ["hi","mid","mid","lo"][level(p)];}
@@ -448,11 +453,14 @@ function mount(id,svg,onMove){
 function riskChart(r){
   const c=cur(),L=lastExp(),l=L.v,lastD=l/c-1;
   const prob=d=>d<0?share(r,v=>v<=d):share(r,v=>v>=d);
+  const pts100=Math.abs(+$("rp").value)||0;
+  const near=$("horizon").value==="days"&&(+$("days").value||1)<=+$("rd").value&&pts100>0;
+  const band=near?pts100/c:0;
   let R=+$("width").value;
   if(!R){
     const t=limits()[2];R=0.01;
     while(R<0.3&&(prob(-R)>=t||prob(R)>=t)) R+=0.005;
-    R*=1.6;if(Math.abs(lastD)<=R*1.6) R=Math.max(R,Math.abs(lastD)*1.15);
+    R=Math.max(R*1.6,band*1.3);if(Math.abs(lastD)<=R*1.6) R=Math.max(R,Math.abs(lastD)*1.15);
   }
   const sx=d=>M.l+(d+R)/(2*R)*(W-M.l-M.r);
   const N=600,pts=[];
@@ -473,6 +481,10 @@ function riskChart(r){
   s+=line(sx(0),M.t,sx(0),H-M.b,"var(--ink)",'stroke-width="2"')+text(inside(sx(0)),M.t-22,"מדד נוכחי "+fmt(c));
   if(Math.abs(lastD)<=R) s+=line(sx(lastD),M.t,sx(lastD),H-M.b,"#2a78d6",'stroke-width="2.5" stroke-dasharray="6 4"')+text(inside(sx(lastD)),M.t-6,"פקיעה אחרונה "+fmt(l));
   else s+=text(W/2,H-4,"פקיעה אחרונה "+fmt(l)+" ("+(lastD>0?"+":"")+(lastD*100).toFixed(1)+"% מהנוכחי) מחוץ לגרף");
+  if(near&&band<=R) [-band,band].forEach(d=>{
+    s+=line(sx(d),M.t,sx(d),H-M.b,"var(--ink)",'stroke-width="2" stroke-dasharray="3 4"')+
+      text(sx(d)+(d<0?-5:5),M.t+18,fmt(c*(1+d)),d<0?"end":"start")+text(sx(d)+(d<0?-5:5),M.t+34,pct(prob(d)),d<0?"end":"start");
+  });
   mount("riskChart",s,vx=>{
     const d=(vx-M.l)/(W-M.l-M.r)*2*R-R,lv=c*(1+d),p=prob(d);
     return "<b>"+fmt(lv)+"</b> · "+num(sgn(d))+" מהנוכחי<br>"+num(sgn(lv/l-1))+" מהפקיעה האחרונה<br>סיכוי לפקוע "+(d<0?"מתחת":"מעל")+": <b>"+pct(p)+"</b> ("+LEVELS[level(p)].name+")";
@@ -491,7 +503,8 @@ function riskChart(r){
     LEVELS.map((v,k)=>'<tr><td><span class="sw" style="background:'+v.color+'"></span>'+v.name+'</td><td>'+rng[k]+'</td><td>'+side(k,true)+'</td><td>'+side(k,false)+'</td></tr>').join("")+'</tbody></table>';
   const e=chosenExpiry();
   $("facts").innerHTML="מדד נוכחי <b>"+fmt(c,2)+"</b> · פקיעה אחרונה <b>"+fmt(l,2)+"</b> ("+dstr(L.d)+", "+num(sgn(c/l-1))+" מאז)<br>"+
-    ($("horizon").value==="days"?"פקיעה קרובה "+dstr(e)+" · <b>"+(+$("days").value||1)+"</b> ימי מסחר":"אופק: חודש מלא");
+    ($("horizon").value==="days"?"פקיעה קרובה "+dstr(e)+" · <b>"+(+$("days").value||1)+"</b> ימי מסחר":"אופק: חודש מלא")+
+    (near?"<br>טווח ±"+fmt(pts100)+" נק' ("+num(fmt(c-pts100)+" – "+fmt(c+pts100))+"): בתוכו <b>"+pct(share(r,v=>Math.abs(v)<band))+"</b> · מתחתיו "+pct(prob(-band))+" · מעליו "+pct(prob(band)):"");
 }
 function history(){
   const from=+$("from").value,d=series.filter(x=>x.r!==null&&x.d.getUTCFullYear()>=from);
@@ -624,7 +637,7 @@ $("expiry").onchange=pickExpiry;
 $("pasteBtn").onclick=()=>ingest($("paste").value);
 $("clear").onclick=()=>{try{localStorage.removeItem("maofData");}catch(e){}location.reload();};
 ["cDate","cVal","cType"].forEach(id=>$(id).onchange=build);
-["cur","from","horizon","days","width","low","high","mult","t1","t2","t3"].forEach(id=>$(id).addEventListener("input",render));
+["cur","from","horizon","days","width","low","high","mult","t1","t2","t3","rd","rp"].forEach(id=>$(id).addEventListener("input",render));
 SET_IDS.forEach(id=>$(id).addEventListener("input",saveSettings));
 $("reset").onclick=resetSettings;
 $("more").addEventListener("toggle",render);
