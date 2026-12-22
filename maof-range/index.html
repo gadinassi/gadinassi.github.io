@@ -109,6 +109,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
     <label>ימי מסחר שנותרו<input type="number" id="days" min="1" max="250" value="2"></label>
   </div>
   <div class="muted">ערך ברירת המחדל של המדד הוא הסגירה של 21/12/2026 (4,231.96). עדכן אותו לפני השימוש. ימי המסחר מחושבים לפי שני–שישי בלי חגים, ואפשר לתקן אותם ידנית.</div>
+  <div id="live" class="muted" aria-live="polite"></div>
   <div id="hzWarn"></div>
   <div class="tiles" id="tiles" style="margin-top:12px"></div>
 </section>
@@ -573,6 +574,24 @@ $("legs").addEventListener("click",e=>{
   legs.splice(+e.target.closest("tr").dataset.i,1);drawLegs();render();
 });
 let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(render,150);});
+/* ---------- רענון המדד כל 5 שניות ---------- */
+const LIVE_URL=""; // כתובת ה-Worker ב-Cloudflare. ריק = בלי רענון
+let inFlight=false;
+async function refreshIndex(){
+  if(!LIVE_URL||inFlight||document.hidden) return;
+  inFlight=true;
+  try{
+    const res=await fetch(LIVE_URL,{cache:"no-store",signal:AbortSignal.timeout(4500)});
+    const d=await res.json();
+    if(!res.ok||!(d.indexValue>0)) throw new Error("bad response");
+    if(document.activeElement!==$("cur")&&+$("cur").value!==d.indexValue){$("cur").value=d.indexValue;render();}
+    $("live").textContent="המדד מתרענן כל 5 שניות. זמן הנתון בגלובס: "+(d.sourceTime||"לא ידוע")+".";
+  }catch(e){
+    $("live").textContent="הרענון נכשל. מוצג הערך האחרון.";
+  }finally{inFlight=false;}
+}
+if(LIVE_URL){refreshIndex();setInterval(refreshIndex,5000);}
+
 summary();
 try{const saved=localStorage.getItem("maofData");if(saved)load(saved);}catch(e){}
 try{const saved=localStorage.getItem("maofFuture");if(saved)loadFuture(saved);}catch(e){}
