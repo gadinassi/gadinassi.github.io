@@ -1,0 +1,38 @@
+name: TLV35 data update
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Every 30 minutes, Monday-Friday, 07:00-15:30 UTC (TASE trading hours)
+    - cron: "*/30 7-15 * * 1-5"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tlv35-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch monthly options
+        env:
+          TASE_API_KEY: ${{ secrets.TASE_API_KEY }}
+          TASE_OPTIONS_URL: ${{ vars.TASE_OPTIONS_URL }}
+          TASE_KEY_HEADER: ${{ vars.TASE_KEY_HEADER }}
+        run: python TLV35/scripts/fetch_tase.py
+      - name: Commit new data
+        run: |
+          if git diff --quiet -- TLV35/data/options.json; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add TLV35/data/options.json
+          git commit -m "TLV35: update options data"
+          git pull --rebase
+          git push

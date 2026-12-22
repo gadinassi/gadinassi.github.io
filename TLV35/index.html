@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TLV35 – אופציות חודשיות על מדד ת"א-35</title>
+  <meta name="description" content="שרשרת אופציות חודשיות על מדד ת״א-35">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>TLV35</h1>
+    <p>אופציות חודשיות על מדד ת"א-35</p>
+  </header>
+  <main>
+    <div id="demoBanner" class="banner" hidden>נתוני הדגמה – המספרים מומצאים ואינם נתוני מסחר</div>
+    <section id="summary" class="summary" hidden></section>
+    <nav id="tabs" class="tabs" aria-label="חודש פקיעה"></nav>
+    <div class="table-wrap" id="tableWrap" hidden>
+      <table id="chain"><thead></thead><tbody></tbody></table>
+    </div>
+    <section id="empty" class="empty" hidden>
+      <h2>עדיין אין נתונים מהבורסה</h2>
+      <p id="emptyReason">הנתונים יופיעו אחרי הגדרת מפתח ה-API של הבורסה והרצה ראשונה של העדכון.</p>
+      <button type="button" id="demoBtn">הצגת תצוגה עם נתוני הדגמה</button>
+    </section>
+  </main>
+  <footer>
+    <p>מקור הנתונים: הבורסה לניירות ערך בתל אביב (TASE Data Hub). המידע עשוי להתעדכן באיחור ואינו ייעוץ השקעות.</p>
+  </footer>
+  <script src="app.js"></script>
+</body>
+</html>
