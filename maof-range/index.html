@@ -67,6 +67,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <div class="row">
     <button type="button" data-open="dlgHist">טעינת פקיעות היסטוריות</button>
     <button type="button" data-open="dlgFut">טעינת פקיעות עתידיות</button>
+    <button type="button" data-open="dlgStats" id="statsBtn">סטטיסטיקה יומית</button>
   </div>
   <div id="summary" class="muted" style="margin-top:8px"></div>
 </section>
@@ -88,6 +89,18 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
     <button type="button" id="clear">מחק נתונים שמורים</button>
   </div>
   <div id="status"></div>
+</dialog>
+
+<dialog id="dlgStats" aria-labelledby="hStats">
+  <div class="dhead"><h2 id="hStats">סטטיסטיקה יומית</h2><button type="button" data-close="1">סגור</button></div>
+  <p class="muted">נשמרת אוטומטית בסוף כל יום מסחר. המרחק הוא מהפקיעה החודשית האחרונה.</p>
+  <div class="row">
+    <label>סיסמה (לשמירה ידנית)<input type="password" id="pwS" autocomplete="current-password"></label>
+    <button type="button" id="saveNow">שמור את היום עכשיו</button>
+    <button type="button" id="copyStats">העתק כ-CSV</button>
+  </div>
+  <div id="statusS" aria-live="polite"></div>
+  <div class="scroll" id="statsTbl"></div>
 </dialog>
 
 <dialog id="dlgFut" aria-labelledby="hFut">
@@ -623,6 +636,10 @@ async function upload(name,text,statusId,pwId){
   const pw=$(pwId).value;
   if(!pw){say("warn","לא הוזנה סיסמה, ולכן הקובץ לא נשמר בשרת.");return;}
   try{
+    if(name==="history"){
+      const L=lastExp();
+      await fetch(WORKER_URL+"/data/last",{method:"PUT",headers:{Authorization:"Bearer "+encodeURIComponent(pw)},body:JSON.stringify({day:L.d.toISOString().slice(0,10),value:L.v})});
+    }
     const res=await fetch(WORKER_URL+"/data/"+name,{method:"PUT",headers:{Authorization:"Bearer "+encodeURIComponent(pw),"Content-Type":"text/plain; charset=utf-8"},body:text});
     if(res.ok) say("good","נשמר בשרת. יופיע בכל מכשיר.");
     else say("warn",res.status===401?"סיסמה שגויה. הקובץ לא נשמר בשרת.":"השמירה בשרת נכשלה ("+res.status+").");
@@ -657,6 +674,39 @@ async function restore(key,name,fn){
   }catch(e){}
   return false;
 }
+/* ---------- סטטיסטיקה יומית ---------- */
+let statRows=[];
+const statStatus=m=>$("statusS").textContent=m;
+async function loadStats(){
+  $("statsTbl").innerHTML="";
+  if(!WORKER_URL){statStatus("השרת עדיין לא מחובר, ולכן אין נתונים שמורים.");return;}
+  try{
+    const res=await fetch(WORKER_URL+"/stats",{cache:"no-store"});
+    if(!res.ok) throw new Error(res.status);
+    statRows=await res.json();
+  }catch(e){statStatus("טעינת הסטטיסטיקה נכשלה.");return;}
+  statStatus(statRows.length?statRows.length+" ימים שמורים.":"עדיין לא נשמרו ימים.");
+  if(!statRows.length) return;
+  const day=d=>d?dstr(new Date(d+"T00:00:00Z")):"–";
+  const n=(v,d)=>v===null?"–":num(fmt(v,d));
+  $("statsTbl").innerHTML='<table><thead><tr><th>יום</th><th>מדד</th><th>פקיעה אחרונה</th><th>מרחק (נק\')</th><th>מרחק (%)</th></tr></thead><tbody>'+
+    statRows.map(r=>'<tr><td>'+day(r.day)+'</td><td>'+n(+r.index_value,2)+'</td><td>'+n(r.expiry_value,2)+' <span class="muted">'+day(r.expiry_day)+'</span></td><td>'+n(r.distance_points,2)+'</td><td>'+n(r.distance_pct,2)+'</td></tr>').join("")+'</tbody></table>';
+}
+$("statsBtn").addEventListener("click",loadStats);
+$("saveNow").onclick=async()=>{
+  if(!WORKER_URL) return;
+  try{
+    const res=await fetch(WORKER_URL+"/stats",{method:"POST",headers:{Authorization:"Bearer "+encodeURIComponent($("pwS").value)}});
+    const d=await res.json();
+    if(!res.ok){statStatus(res.status===401?"סיסמה שגויה.":"השמירה נכשלה.");return;}
+    if(d.saved) await loadStats(); else statStatus("לא נשמר: נראה שאין היום מסחר.");
+  }catch(e){statStatus("אין חיבור לשרת.");}
+};
+$("copyStats").onclick=async()=>{
+  const csv=["day,index,expiry_day,expiry_value,distance_points,distance_pct",...statRows.map(r=>[r.day,r.index_value,r.expiry_day,r.expiry_value,r.distance_points,r.distance_pct].map(v=>v??"").join(","))].join("\n");
+  try{await navigator.clipboard.writeText(csv);statStatus("הועתק.");}catch(e){statStatus("ההעתקה נחסמה בדפדפן.");}
+};
+
 function wireInput(dropId,fileId,fn){
   const drop=$(dropId),input=$(fileId);
   const read=async f=>{if(f)fn(decode(await f.arrayBuffer()));};

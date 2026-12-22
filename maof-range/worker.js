@@ -1,12 +1,13 @@
-// Cloudflare Worker for maof-range: TA-35 index from Globes + expiry files stored in D1.
-// Required: D1 binding named DB, secret named ADMIN_PASSWORD.
+// Cloudflare Worker for maof-range: TA-35 index from Globes, expiry files and daily statistics in D1.
+// Required: D1 binding named DB, secret named ADMIN_PASSWORD,
+// Cron Trigger "0 16,17 * * MON-FRI" (UTC) for the end-of-day statistics.
 const FEED_URL = 'https://www.globes.co.il/portal/optionlist/OptionData.aspx?TypeID=15&TabID=3&ExpiryDate=&roundTheMoney=0';
 const ALLOWED_ORIGIN = 'https://gadinassi.github.io';
 const CACHE_MS = 5000;
 const MAX_CHARS = 1000000;
 const CORS = {
   'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
-  'Access-Control-Allow-Methods': 'GET, PUT, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, PUT, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Authorization, Content-Type',
   'Cache-Control': 'no-store',
 };
@@ -28,10 +29,62 @@ async function currentIndex() {
   return cache.data;
 }
 
-async function dataFile(request, env, name) {
+async function createTables(env) {
   await env.DB.prepare(
     'CREATE TABLE IF NOT EXISTS files (name TEXT PRIMARY KEY, content TEXT NOT NULL, updated_at TEXT NOT NULL)'
   ).run();
+  await env.DB.prepare(
+    'CREATE TABLE IF NOT EXISTS daily_stats (day TEXT PRIMARY KEY, index_value REAL NOT NULL, ' +
+    'expiry_day TEXT, expiry_value REAL, distance_points REAL, distance_pct REAL, saved_at TEXT NOT NULL)'
+  ).run();
+}
+
+// Returns a Response when the request is not authorized, otherwise null.
+function denied(request, env) {
+  if (!env.ADMIN_PASSWORD) return reply({ error: 'ADMIN_PASSWORD is not set' }, 500);
+  // The password is sent URI-encoded, so it may contain Hebrew characters.
+  const expected = `Bearer ${encodeURIComponent(env.ADMIN_PASSWORD)}`;
+  return request.headers.get('Authorization') === expected ? null : reply({ error: 'wrong password' }, 401);
+}
+
+// Saves one row per trading day. Days without trading are skipped.
+async function saveDailyStats(env, now = new Date()) {
+  await createTables(env);
+  cache = null;
+  const { indexValue, sourceTime } = await currentIndex();
+  const day = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(now); // YYYY-MM-DD
+  const todayInFeed = `${day.slice(8, 10)}/${day.slice(5, 7)}`;
+  if (sourceTime && /^\d\d\/\d\d/.test(sourceTime) && !sourceTime.startsWith(todayInFeed)) {
+    return { saved: false, reason: 'no trading today' };
+  }
+  const previous = await env.DB.prepare('SELECT index_value FROM daily_stats WHERE day < ? ORDER BY day DESC LIMIT 1')
+    .bind(day).first();
+  if (previous && previous.index_value === indexValue) return { saved: false, reason: 'index unchanged (holiday)' };
+
+  const row = await env.DB.prepare("SELECT content FROM files WHERE name = 'last'").first();
+  const expiry = row ? JSON.parse(row.content) : null;
+  const usable = expiry && expiry.day < day ? expiry : null;
+  const points = usable ? Math.round((indexValue - usable.value) * 100) / 100 : null;
+  const pct = usable ? Math.round((indexValue / usable.value - 1) * 10000) / 100 : null;
+  await env.DB.prepare(
+    'INSERT OR REPLACE INTO daily_stats (day, index_value, expiry_day, expiry_value, distance_points, distance_pct, saved_at) ' +
+    'VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ).bind(day, indexValue, usable?.day ?? null, usable?.value ?? null, points, pct, now.toISOString()).run();
+  return { saved: true, day, indexValue };
+}
+
+async function stats(request, env) {
+  if (request.method === 'GET') {
+    await createTables(env);
+    const { results } = await env.DB.prepare('SELECT * FROM daily_stats ORDER BY day DESC LIMIT 2000').all();
+    return reply(results);
+  }
+  if (request.method === 'POST') return denied(request, env) ?? reply(await saveDailyStats(env));
+  return reply({ error: 'method not allowed' }, 405);
+}
+
+async function dataFile(request, env, name) {
+  await createTables(env);
 
   if (request.method === 'GET') {
     const row = await env.DB.prepare('SELECT content FROM files WHERE name = ?').bind(name).first();
@@ -40,16 +93,23 @@ async function dataFile(request, env, name) {
   }
 
   if (request.method === 'PUT') {
-    if (!env.ADMIN_PASSWORD) return reply({ error: 'ADMIN_PASSWORD is not set' }, 500);
-    // The password is sent URI-encoded, so it may contain Hebrew characters.
-    const expected = `Bearer ${encodeURIComponent(env.ADMIN_PASSWORD)}`;
-    if (request.headers.get('Authorization') !== expected) return reply({ error: 'wrong password' }, 401);
+    const refused = denied(request, env);
+    if (refused) return refused;
     const content = await request.text();
     if (!content || content.length > MAX_CHARS) return reply({ error: 'bad file size' }, 413);
     await env.DB.prepare(
       'INSERT INTO files (name, content, updated_at) VALUES (?, ?, ?) ' +
       'ON CONFLICT(name) DO UPDATE SET content = excluded.content, updated_at = excluded.updated_at'
     ).bind(name, content, new Date().toISOString()).run();
+    // A newer expiry corrects the distance of the days saved after it.
+    if (name === 'last') {
+      const { day, value } = JSON.parse(content);
+      if (!/^\d{4}-\d\d-\d\d$/.test(day) || !(value > 0)) return reply({ error: 'bad expiry' }, 400);
+      await env.DB.prepare(
+        'UPDATE daily_stats SET expiry_day = ?1, expiry_value = ?2, distance_points = ROUND(index_value - ?2, 2), ' +
+        'distance_pct = ROUND((index_value / ?2 - 1) * 100, 2) WHERE day > ?1'
+      ).bind(day, value).run();
+    }
     return reply({ ok: true });
   }
 
@@ -57,12 +117,17 @@ async function dataFile(request, env, name) {
 }
 
 export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(saveDailyStats(env));
+  },
+
   async fetch(request, env) {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     const path = new URL(request.url).pathname;
     try {
-      const file = /^\/data\/(history|future)$/.exec(path);
+      const file = /^\/data\/(history|future|last)$/.exec(path);
       if (file) return await dataFile(request, env, file[1]);
+      if (path === '/stats') return await stats(request, env);
       if (path === '/' && request.method === 'GET') return reply(await currentIndex());
       return reply({ error: 'not found' }, 404);
     } catch (error) {
