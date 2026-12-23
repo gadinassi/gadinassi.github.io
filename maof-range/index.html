@@ -74,6 +74,12 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .lhead{font-size:12px;color:var(--ink2);font-weight:600}
 .mark{padding:5px 8px;font-weight:700;text-align:center;border-block:2px solid var(--ink);margin:3px 0;font-size:14px}
 .mark.last{border-block:2px dashed #2a78d6;color:var(--s1)}
+.fld{display:grid;grid-template-columns:auto 1fr;gap:2px 4px;align-items:end;justify-content:start}
+.fld:has(>label.hidden){display:none}
+.fld>label.check{align-items:center}
+button.help{justify-self:start;border:0;background:none;padding:2px 6px;font-size:18px;line-height:1.3;cursor:pointer;color:#1f5fbf}
+.helptext{grid-column:1/-1;max-width:340px;font-size:13px;line-height:1.55;background:#eef4fd;color:#17171a;border:1px solid #b7cdf0;border-radius:8px;padding:8px 10px}
+.helptext[hidden]{display:none}
 </style>
 <meta name="google-adsense-account" content="ca-pub-8028256336722063">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8028256336722063" crossorigin="anonymous"></script>
@@ -728,6 +734,41 @@ document.addEventListener("click",async e=>{
   b.textContent=await copyText(b.dataset.copy)?"הועתק":"לא הועתק";
   setTimeout(()=>{b.textContent=label;},1500);
 });
+
+/* ---------- הסבר לכל הגדרה ---------- */
+const HELP={
+  "cur": "רמת מדד ת\"א 35 שממנה נמדדים המרחקים והסיכויים. שינוי מזיז את כל הגרף, את רמות ההמלצה ואת הקישור לדף הביצוע. שים לב: הרענון החי דורס ערך ידני תוך כ-5 שניות אחרי שיוצאים מהשדה. הערך לא נשמר עם ההגדרות.",
+  "expiry": "הפקיעה העתידית שמנתחים (מופיע אחרי טעינת פקיעות עתידיות). בחירה מעדכנת את ימי המסחר לפקיעה, ולכן את רוחב הטווח, את ההמלצות ואת שם הנייר.",
+  "days": "כמה ימי מסחר נותרו. פחות ימים: תנודה צפויה קטנה יותר, הצבעים וההמלצות מתקרבים למדד. יותר ימים: הטווח מתרחב. ההתאמה היא קירוב לפי שורש הזמן (21 ימים בחודש), והיא עלולה להקטין את הסיכון בימים האחרונים. משפיע רק כשאופק הבדיקה הוא \"לפי הימים שנותרו\". לא נשמר עם ההגדרות.",
+  "from": "מאיזו שנה לקחת פקיעות היסטוריות. משנה את כל אחוזי הסיכוי. טווח קצר משקף את השוק האחרון אבל נשען על מעט מקרים, ועלול לא לכלול משברים. טווח ארוך יציב יותר.",
+  "horizon": "\"לפי הימים שנותרו\" מכווץ את התנודה החודשית לפי ימי המסחר. \"חודש מלא\" מתעלם מהימים ומציג תנודה של חודש שלם, כלומר טווח רחב יותר. במצב חודש מלא לא מוצג הטווח לקראת פקיעה.",
+  "rd": "מתי להפעיל את סימון הטווח בנקודות. למשל 5: הסימון מופיע כשנותרו 5 ימי מסחר או פחות. 0 מבטל אותו בפועל. לא משנה את האחוזים או את ההמלצות.",
+  "rp": "רוחב הטווח בנקודות לכל צד מהמדד, למשל 100. משנה אילו מחירי מימוש מסומנים ואת הסיכוי לפקוע בתוך הטווח. 0 מבטל. לא משנה את ההמלצות.",
+  "rec": "כמה להתקרב למדד מתחילת האזור הירוק, באחוז מהמרחק. 0: ההמלצה בדיוק בתחילת הירוק (רחוקה וזהירה יותר). 20: מקרבים בחמישית מהמרחק, אל הבינוני-נמוך. ערך גבוה: קרוב למדד, סיכוי גבוה יותר לפקוע מעבר לרמה. משנה את רמות ההמלצה, את הניירות ואת הטווח שעובר לדף הביצוע.",
+  "t1": "מסיכוי כזה ומעלה מחיר המימוש נצבע אדום (סיכון גבוה). העלאה מקטינה את האזור האדום. משפיע על צבעים וטבלאות, לא על האחוזים עצמם.",
+  "t2": "מסיכוי כזה ועד סף האדום: צהוב כהה (בינוני-גבוה). העלאה מעבירה מחירי מימוש לצהוב הבהיר, הורדה מרחיבה את הצהוב הכהה. לא משנה את ההמלצות.",
+  "t3": "מסיכוי כזה ועד סף הצהוב: צהוב בהיר, ומתחתיו ירוק. זה הסף החשוב ביותר: הורדה מרחיקה את תחילת הירוק ולכן גם את ההמלצות. העלאה מקרבת אותן למדד ומגדילה את הסיכון.",
+  "step": "המרווח בין מחירי המימוש שלפיהם מעגלים ומציגים. אוטומטי: 10 נק', ומעל 40 ימי מסחר 20 נק'. משפיע על עיגול ההמלצות ועל שמות הניירות. מרווח שלא נסחר בפועל עלול להציע נייר שלא קיים.",
+  "wl": "כמה משקל לתת למרחק מהפקיעה האחרונה, לצד המדד הנוכחי. 0: רק המדד והימים. ערך גבוה: הטווח מושפע יותר מהמקום שבו פקעה הפקיעה הקודמת, ולכן נעשה לא סימטרי. המשקל קטן ככל שהפקיעה מתקרבת, ולא חל מעל 23 ימים או כשהפקיעה האחרונה בת יותר מ-45 יום."
+};
+function addHelp(root){
+  Object.entries(HELP).forEach(([key,text])=>{
+    const field=root.querySelector('[name="'+key+'"],#'+key),label=field?.closest("label");
+    if(!label) return;
+    const box=document.createElement("div"),btn=document.createElement("button"),tip=document.createElement("div");
+    box.className="fld";btn.type="button";btn.className="help";btn.textContent="ⓘ";btn.title="לחץ להסבר";
+    btn.setAttribute("aria-label","הסבר: "+label.textContent.trim().split("\n")[0].slice(0,40));btn.setAttribute("aria-expanded","false");
+    tip.className="helptext";tip.id="help-"+key;tip.textContent=text;tip.hidden=true;btn.setAttribute("aria-controls",tip.id);
+    label.replaceWith(box);box.append(label,btn,tip);
+    btn.onclick=()=>{
+      const open=tip.hidden;
+      root.querySelectorAll(".helptext").forEach(t=>t.hidden=true);
+      root.querySelectorAll(".help").forEach(b=>b.setAttribute("aria-expanded","false"));
+      tip.hidden=!open;btn.setAttribute("aria-expanded",String(open));
+    };
+  });
+}
+addHelp($("dlgSet"));
 
 function history(){
   const from=+$("from").value,d=series.filter(x=>x.r!==null&&x.d.getUTCFullYear()>=from);
