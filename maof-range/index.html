@@ -136,6 +136,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <div class="tiles" id="recOut"></div>
   <div class="scroll" id="recPapers"></div>
   <div class="muted" id="paperNote"></div>
+  <div style="margin-top:8px"><a id="execLink" class="hidden" target="_blank" rel="noopener">ביצוע לפי טווח</a> <span class="muted">(עובד רק במחשב שבו הדף המקומי פועל)</span></div>
   <div class="row" style="margin-top:10px"><label>השוואה לפקיעה נוספת (עמודה)<select id="cmp"></select></label></div>
   <div id="riskChart"></div>
   <div class="scroll" id="zones"></div>
@@ -520,15 +521,26 @@ function fillCompare(){
   sel.innerHTML='<option value="-1">ללא</option>'+list.map((d,i)=>'<option value="'+i+'">'+dstr(d)+'</option>').join("");
   sel.value="-1";
 }
+// קישור לדף הביצוע המקומי. מעביר רק את הטווחים לפי חודש פקיעה.
+let mainRange=null;
+const monthKey=e=>e.toISOString().slice(0,7);
+function execLink(ranges){
+  if(mainRange) ranges.set(mainRange.month,mainRange.rec);
+  const parts=[...ranges].filter(([,r])=>r[0]&&r[1]).map(([m,r])=>m+":"+r[0].level+":"+r[1].level);
+  $("execLink").classList.toggle("hidden",!parts.length);
+  $("execLink").href="http://127.0.0.1:8765/?r="+parts.join(",")+(mainRange?"&sel="+mainRange.month:"");
+}
 function expiryTable(){
-  const c=cur();
+  const c=cur(),ranges=new Map();
   const rows=expiryList().map(e=>{
     const n=Math.max(tradingDays(e),1),m=model(n),[lo,hi]=recommend(m);
+    ranges.set(monthKey(e),[lo,hi]);
     const cell=(x,cp)=>x?num(fmt(x.level)+" ("+sgn(x.d,1)+")")+" · "+pct(x.p)+paperLines(cp,e,x.level):"–";
     const inside=lo&&hi?pct(Math.max(0,1-m.prob(lo.level)-m.prob(hi.level))):"–";
     return "<tr><td>"+dstr(e)+"</td><td>"+n+"</td><td>"+(hi?fmt(hi.start):"–")+"</td><td>"+(lo?fmt(lo.start):"–")+"</td><td>"+cell(hi,"C")+"</td><td>"+cell(lo,"P")+"</td><td>"+inside+"</td></tr>";
   });
   $("expTbl").innerHTML='<table><thead><tr><th>פקיעה</th><th>ימי מסחר</th><th>ירוק מעל</th><th>ירוק מתחת ל-</th><th>המלצה עליונה · סיכוי</th><th>המלצה תחתונה · סיכוי</th><th>סיכוי לפקוע ביניהן</th></tr></thead><tbody>'+rows.join("")+"</tbody></table>";
+  execLink(ranges);
   $("expNote").textContent=future.length?"התאריכים מקובץ הפקיעות העתידיות.":"לא נטען קובץ פקיעות עתידיות: התאריכים משוערים לפי יום שישי האחרון בכל חודש.";
 }
 const share=(r,f)=>r.length?r.filter(f).length/r.length:0;
@@ -658,6 +670,7 @@ function riskChart(){
     '<div class="tile"><b>'+(x?fmt(x.level):"–")+'</b><span>'+name+(x?": "+num(sgn(x.d,1))+" מהמדד, "+num(fmt(Math.abs(x.level-c)))+" נק' · סיכוי לפקוע "+w+": "+pct(x.p):": אין אזור ירוק בספים שנבחרו")+'</span></div>').join("");
   const e=chosenExpiry();
   recPapers(rec,e);
+  mainRange={month:monthKey(e),rec};
   $("facts").innerHTML="מדד נוכחי <b>"+fmt(c,2)+"</b> · "+
     ($("horizon").value==="days"?"<b>"+m.days+"</b> ימי מסחר לפקיעה ("+dstr(e)+")":"אופק: חודש מלא")+
     " · פקיעה אחרונה <b>"+fmt(l,2)+"</b> ("+dstr(L.d)+", "+num(sgn(c/l-1))+" מאז)"+
@@ -665,12 +678,12 @@ function riskChart(){
 }
 /* ---------- ניירות: שם ומספר ---------- */
 let papers=null,papersState="loading";
-// שם הנייר כפי שהוא מופיע בבורסה, למשל תP003610M612-35
+// שם הנייר כפי שהוא מוקלד במסחר, למשל P003610M612-35ת
 const seriesCode=e=>String(e.getUTCFullYear()%10)+String(e.getUTCMonth()+1).padStart(2,"0");
-const paperName=(cp,e,strike)=>"ת"+cp+String(strike).padStart(6,"0")+"M"+seriesCode(e)+"-35";
+const paperName=(cp,e,strike)=>cp+String(strike).padStart(6,"0")+"M"+seriesCode(e)+"-35ת";
 const paperNumber=(cp,e,strike)=>papers?.[cp+seriesCode(e)+":"+strike]||null;
 const copyBtn=(value,label)=>'<button type="button" class="copy" data-copy="'+value+'" aria-label="העתק '+label+'">העתק</button>';
-const nameHtml=name=>'<bdi dir="ltr">'+name+'</bdi>'+copyBtn(name,"שם נייר");
+const nameHtml=name=>'<bdi dir="rtl">'+name+'</bdi>'+copyBtn(name,"שם נייר");
 const numberHtml=n=>n?num(n)+copyBtn(n,"מספר נייר"):"–";
 function paperLines(cp,e,strike){
   const n=paperNumber(cp,e,strike);
