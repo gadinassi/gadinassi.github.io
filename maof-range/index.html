@@ -140,7 +140,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   </div>
   <h3>המלצה</h3>
   <div class="row">
-    <label>מרחק נוסף מעבר לתחילת הירוק (%)<input type="number" id="rec" min="0" max="200" step="5" value="20"></label>
+    <label>מתחילת הירוק לכיוון בינוני-נמוך (%)<input type="number" id="rec" min="0" max="100" step="5" value="20"></label>
   </div>
   <h3>ספי צבע (סיכוי באחוזים)</h3>
   <div class="row">
@@ -404,13 +404,13 @@ function greenStart(r,sign){
   }
   return null;
 }
-// ההמלצה: תחילת האזור הירוק, ועוד אחוז נוסף מהמרחק. מעוגל ל-10 נקודות כלפי חוץ.
+// ההמלצה: מתחילת האזור הירוק פנימה, לכיוון בינוני-נמוך, באחוז מהמרחק. מעוגל ל-10 נקודות כלפי המדד.
 function recommend(r,c){
-  const k=1+Math.max(+$("rec").value||0,0)/100;
+  const k=1-Math.min(Math.max(+$("rec").value||0,0),100)/100;
   return [-1,1].map(sign=>{
     const g=greenStart(r,sign);
     if(g===null) return null;
-    const raw=c*(1+sign*g*k),level=(sign<0?Math.floor(raw/10):Math.ceil(raw/10))*10,d=level/c-1;
+    const raw=c*(1+sign*g*k),level=(sign<0?Math.ceil(raw/10):Math.floor(raw/10))*10,d=level/c-1;
     return {start:c*(1+sign*g),level,d,p:share(r,v=>sign<0?v<=d:v>=d)};
   });
 }
@@ -438,9 +438,9 @@ function expiryTable(){
     const n=Math.max(tradingDays(e),1),r=returnsFor(n),[lo,hi]=recommend(r,c);
     const cell=x=>x?num(fmt(x.level)+" ("+sgn(x.d,1)+")")+" · "+pct(x.p):"–";
     const inside=lo&&hi?pct(share(r,v=>v>lo.d&&v<hi.d)):"–";
-    return "<tr><td>"+dstr(e)+"</td><td>"+n+"</td><td>"+(lo?fmt(lo.start):"–")+"</td><td>"+(hi?fmt(hi.start):"–")+"</td><td>"+cell(lo)+"</td><td>"+cell(hi)+"</td><td>"+inside+"</td></tr>";
+    return "<tr><td>"+dstr(e)+"</td><td>"+n+"</td><td>"+(hi?fmt(hi.start):"–")+"</td><td>"+(lo?fmt(lo.start):"–")+"</td><td>"+cell(hi)+"</td><td>"+cell(lo)+"</td><td>"+inside+"</td></tr>";
   });
-  $("expTbl").innerHTML='<table><thead><tr><th>פקיעה</th><th>ימי מסחר</th><th>ירוק מתחת ל-</th><th>ירוק מעל</th><th>המלצה תחתונה · סיכוי</th><th>המלצה עליונה · סיכוי</th><th>סיכוי לפקוע ביניהן</th></tr></thead><tbody>'+rows.join("")+"</tbody></table>";
+  $("expTbl").innerHTML='<table><thead><tr><th>פקיעה</th><th>ימי מסחר</th><th>ירוק מעל</th><th>ירוק מתחת ל-</th><th>המלצה עליונה · סיכוי</th><th>המלצה תחתונה · סיכוי</th><th>סיכוי לפקוע ביניהן</th></tr></thead><tbody>'+rows.join("")+"</tbody></table>";
   $("expNote").textContent=future.length?"התאריכים מקובץ הפקיעות העתידיות.":"לא נטען קובץ פקיעות עתידיות: התאריכים משוערים לפי יום שישי האחרון בכל חודש.";
 }
 const share=(r,f)=>r.length?r.filter(f).length/r.length:0;
@@ -484,10 +484,10 @@ function limits(){return [$("t1").value,$("t2").value,$("t3").value].map(v=>(+v|
 function level(p){const t=limits();return p>=t[0]?0:p>=t[1]?1:p>=t[2]?2:3;}
 function cls(p){return ["hi","mid","mid","lo"][level(p)];}
 function distTable(id,base,r){
-  let h='<table><thead><tr><th>מרחק</th><th>רמה תחתונה</th><th>סיכון ירידה</th><th>רמה עליונה</th><th>סיכון עלייה</th><th>מחוץ לטווח</th><th>בתוך הטווח</th></tr></thead><tbody>';
+  let h='<table><thead><tr><th>מרחק</th><th>רמה עליונה</th><th>סיכון עלייה</th><th>רמה תחתונה</th><th>סיכון ירידה</th><th>מחוץ לטווח</th><th>בתוך הטווח</th></tr></thead><tbody>';
   [1,2,3,4,5,6,7,8,10,12,15].forEach(d=>{
     const x=d/100,dn=share(r,v=>v<=-x),up=share(r,v=>v>=x);
-    h+='<tr><td>±'+d+'%</td><td>'+fmt(base*(1-x))+'</td><td class="'+cls(dn)+'">'+pct(dn)+'</td><td>'+fmt(base*(1+x))+'</td><td class="'+cls(up)+'">'+pct(up)+'</td><td class="'+cls(dn+up)+'">'+pct(dn+up)+'</td><td>'+pct(1-dn-up)+'</td></tr>';
+    h+='<tr><td>±'+d+'%</td><td>'+fmt(base*(1+x))+'</td><td class="'+cls(up)+'">'+pct(up)+'</td><td>'+fmt(base*(1-x))+'</td><td class="'+cls(dn)+'">'+pct(dn)+'</td><td class="'+cls(dn+up)+'">'+pct(dn+up)+'</td><td>'+pct(1-dn-up)+'</td></tr>';
   });
   $(id).innerHTML=h+'</tbody></table>';
 }
@@ -572,9 +572,9 @@ function riskChart(r){
     if(k===3) return (neg?"מתחת ל-":"מעל ")+num(show(near));
     return num(show(near))+" עד "+num(show(far));
   };
-  $("zones").innerHTML='<table><thead><tr><th>רמת סיכון</th><th>סיכוי</th><th>בירידה</th><th>בעלייה</th></tr></thead><tbody>'+
-    LEVELS.map((v,k)=>'<tr><td><span class="sw" style="background:'+v.color+'"></span>'+v.name+'</td><td>'+rng[k]+'</td><td>'+side(k,true)+'</td><td>'+side(k,false)+'</td></tr>').join("")+'</tbody></table>';
-  $("recOut").innerHTML=[["המלצה בירידה",rec[0],"מתחת"],["המלצה בעלייה",rec[1],"מעל"]].map(([n,x,w])=>
+  $("zones").innerHTML='<table><thead><tr><th>רמת סיכון</th><th>סיכוי</th><th>בעלייה</th><th>בירידה</th></tr></thead><tbody>'+
+    LEVELS.map((v,k)=>'<tr><td><span class="sw" style="background:'+v.color+'"></span>'+v.name+'</td><td>'+rng[k]+'</td><td>'+side(k,false)+'</td><td>'+side(k,true)+'</td></tr>').join("")+'</tbody></table>';
+  $("recOut").innerHTML=[["המלצה בעלייה",rec[1],"מעל"],["המלצה בירידה",rec[0],"מתחת"]].map(([n,x,w])=>
     '<div class="tile"><b>'+(x?fmt(x.level):"–")+'</b><span>'+n+(x?": "+num(sgn(x.d,1))+" מהמדד, "+num(fmt(Math.abs(x.level-c)))+" נק' · סיכוי לפקוע "+w+": "+pct(x.p):": אין אזור ירוק בספים שנבחרו")+'</span></div>').join("");
   const e=chosenExpiry();
   $("facts").innerHTML="מדד נוכחי <b>"+fmt(c,2)+"</b> · פקיעה אחרונה <b>"+fmt(l,2)+"</b> ("+dstr(L.d)+", "+num(sgn(c/l-1))+" מאז)<br>"+
