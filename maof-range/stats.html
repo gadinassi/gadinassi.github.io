@@ -7,6 +7,7 @@
 <meta name="google-adsense-account" content="ca-pub-8028256336722063">
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8028256336722063" crossorigin="anonymous"></script>
 <script src="config.js"></script>
+<script src="auth.js"></script>
 <style>
 :root{color-scheme:light dark;--bg:#f6f6f4;--card:#fff;--ink:#17171a;--ink2:#5c5c63;--line:#e3e3df;--s1:#2a78d6;--s2:#eb6834}
 @media (prefers-color-scheme:dark){:root{--bg:#101011;--card:#191919;--ink:#f2f2f0;--ink2:#a9a9ae;--line:#303033;--s1:#3987e5;--s2:#d95926}}
@@ -55,7 +56,7 @@ th{color:var(--ink2);position:sticky;top:0;background:var(--card)}
 <section id="manual">
   <h2>שמירה ידנית</h2>
   <div class="row">
-    <label>סיסמה<input type="password" id="pw" autocomplete="current-password"></label>
+    <div class="gsi"></div>
     <button type="button" id="saveNow">שמור את היום עכשיו</button>
   </div>
 </section>
@@ -170,10 +171,12 @@ $("copy").onclick=async()=>{
 };
 $("saveNow").onclick=async()=>{
   if(!WORKER_URL) return;
+  const token=window.maofAuth?.token();
+  if(!token){$("status").textContent="התחבר עם Google כדי לשמור.";return;}
   try{
-    const res=await fetch(WORKER_URL+"/stats",{method:"POST",headers:{Authorization:"Bearer "+encodeURIComponent($("pw").value)}});
+    const res=await fetch(WORKER_URL+"/stats",{method:"POST",headers:{Authorization:"Bearer "+token}});
     const d=await res.json();
-    if(!res.ok){$("status").textContent=res.status===401?"סיסמה שגויה.":"השמירה נכשלה.";return;}
+    if(!res.ok){$("status").textContent=res.status===401?"ההתחברות פגה, התחבר שוב.":res.status===403?"החשבון לא מורשה.":"השמירה נכשלה.";return;}
     if(d.saved) await loadDaily(); else $("status").textContent="לא נשמר: נראה שאין היום מסחר.";
   }catch(e){$("status").textContent="אין חיבור לשרת.";}
 };

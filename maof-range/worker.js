@@ -1,10 +1,12 @@
 // Cloudflare Worker for maof-range: TA-35 index from Globes, expiry files and daily statistics in D1.
-// Required: D1 binding named DB, secret named ADMIN_PASSWORD,
+// Required: D1 binding named DB, secret named ALLOWED_EMAIL (the only Google account that may write),
 // Cron Trigger "0 16,17 * * MON-FRI" (UTC) for the end-of-day statistics.
 const FEED_URL = 'https://www.globes.co.il/portal/optionlist/OptionData.aspx?TypeID=15&TabID=3&ExpiryDate=&roundTheMoney=0';
 const ALLOWED_ORIGIN = 'https://gadinassi.github.io';
 const CACHE_MS = 5000;
 const MAX_CHARS = 1000000;
+const GOOGLE_CLIENT_ID = '464962729599-mcm63o78cafttd0tiaclibffujqti2t5.apps.googleusercontent.com';
+const GOOGLE_CERTS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
 const CORS = {
   'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
   'Access-Control-Allow-Methods': 'GET, PUT, POST, OPTIONS',
@@ -39,12 +41,45 @@ async function createTables(env) {
   ).run();
 }
 
+function decodePart(part) {
+  const b64 = part.replace(/-/g, '+').replace(/_/g, '/');
+  return Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+}
+const decodeJson = part => JSON.parse(new TextDecoder().decode(decodePart(part)));
+
+// Verifies a Google ID token (RS256 signature, issuer, audience, expiry) and returns its claims, or null.
+async function verifyGoogleToken(token) {
+  try {
+    const [head, body, signature] = token.split('.');
+    const header = decodeJson(head);
+    if (header.alg !== 'RS256') return null;
+    const certs = await (await fetch(GOOGLE_CERTS_URL, { cf: { cacheTtl: 3600, cacheEverything: true } })).json();
+    const jwk = certs.keys.find(k => k.kid === header.kid);
+    if (!jwk) return null;
+    const algorithm = { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' };
+    const key = await crypto.subtle.importKey('jwk', jwk, algorithm, false, ['verify']);
+    const signed = new TextEncoder().encode(`${head}.${body}`);
+    if (!(await crypto.subtle.verify(algorithm, key, decodePart(signature), signed))) return null;
+    const claims = decodeJson(body);
+    const issuerOk = claims.iss === 'https://accounts.google.com' || claims.iss === 'accounts.google.com';
+    if (!issuerOk || claims.aud !== GOOGLE_CLIENT_ID || !(claims.exp * 1000 > Date.now())) return null;
+    return claims;
+  } catch {
+    return null;
+  }
+}
+
 // Returns a Response when the request is not authorized, otherwise null.
-function denied(request, env) {
-  if (!env.ADMIN_PASSWORD) return reply({ error: 'ADMIN_PASSWORD is not set' }, 500);
-  // The password is sent URI-encoded, so it may contain Hebrew characters.
-  const expected = `Bearer ${encodeURIComponent(env.ADMIN_PASSWORD)}`;
-  return request.headers.get('Authorization') === expected ? null : reply({ error: 'wrong password' }, 401);
+async function denied(request, env) {
+  if (!env.ALLOWED_EMAIL) return reply({ error: 'ALLOWED_EMAIL is not set' }, 500);
+  const token = (request.headers.get('Authorization') || '').replace(/^Bearer /, '');
+  const claims = await verifyGoogleToken(token);
+  if (!claims) return reply({ error: 'sign in required' }, 401);
+  const allowed = env.ALLOWED_EMAIL.trim().toLowerCase();
+  if (claims.email_verified !== true || String(claims.email).toLowerCase() !== allowed) {
+    return reply({ error: 'account not allowed' }, 403);
+  }
+  return null;
 }
 
 // Saves one row per trading day. Days without trading are skipped.
@@ -79,7 +114,7 @@ async function stats(request, env) {
     const { results } = await env.DB.prepare('SELECT * FROM daily_stats ORDER BY day DESC LIMIT 2000').all();
     return reply(results);
   }
-  if (request.method === 'POST') return denied(request, env) ?? reply(await saveDailyStats(env));
+  if (request.method === 'POST') return (await denied(request, env)) ?? reply(await saveDailyStats(env));
   return reply({ error: 'method not allowed' }, 405);
 }
 
@@ -93,7 +128,7 @@ async function dataFile(request, env, name) {
   }
 
   if (request.method === 'PUT') {
-    const refused = denied(request, env);
+    const refused = await denied(request, env);
     if (refused) return refused;
     const content = await request.text();
     if (!content || content.length > MAX_CHARS) return reply({ error: 'bad file size' }, 413);
