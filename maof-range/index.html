@@ -150,7 +150,12 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
     <label>רוחב הגרף<select id="width"><option value="auto">אוטומטי</option><option value="0.03">±3%</option><option value="0.05">±5%</option><option value="0.08">±8%</option><option value="0.12">±12%</option><option value="0.2">±20%</option></select></label>
   </div>
   <p class="muted">מתחת לסף הצהוב הבהיר האזור ירוק. ימי המסחר נספרים משני עד שישי, בלי חגים. ערך ברירת המחדל של המדד הוא סגירת 21/12/2026.</p>
-  <button type="button" id="reset">אפס לברירת המחדל</button>
+  <label>סיסמה (כדי לשמור לכל המכשירים)<input type="password" id="pwSet" autocomplete="current-password"></label>
+  <div class="row">
+    <button type="button" id="saveSet">שמור הגדרות</button>
+    <button type="button" id="reset">אפס לברירת המחדל</button>
+  </div>
+  <div id="statusSet" aria-live="polite"></div>
 </dialog>
 
 <details id="more"><summary>ניתוח מפורט: טבלאות, טווח, אסטרטגיה והיסטוריה</summary>
@@ -315,6 +320,7 @@ function build(){
   try{localStorage.setItem("maofSeries",JSON.stringify(series.map(x=>({day:x.d.toISOString().slice(0,10),value:x.v}))));}catch(e){}
   const years=[...new Set(series.map(x=>x.d.getUTCFullYear()))];
   $("from").innerHTML=years.slice(0,-1).map(y=>"<option>"+y+"</option>").join("");
+  if(savedFrom&&years.slice(0,-1).includes(+savedFrom)) $("from").value=savedFrom;
   $("app").classList.remove("hidden");
   applyPreset();
   summary();
@@ -364,14 +370,56 @@ function defaultExpiry(){
 const chosenExpiry=()=>future[+$("expiry").value]||defaultExpiry();
 function setDays(){$("days").value=Math.max(tradingDays(chosenExpiry()),1);}
 const SET_IDS=["t1","t2","t3","width","horizon","rd","rp","rec"];
-function saveSettings(){try{localStorage.setItem("maofSettings",JSON.stringify(Object.fromEntries(SET_IDS.map(i=>[i,$(i).value]))));}catch(e){}}
-function loadSettings(){try{const o=JSON.parse(localStorage.getItem("maofSettings")||"{}");SET_IDS.forEach(i=>{if(o[i]!==undefined)$(i).value=o[i];});}catch(e){}}
+// ההגדרות נשמרות בדפדפן בכל שינוי. כפתור "שמור הגדרות" שומר אותן גם בשרת.
+// בטעינה נבחרת הגרסה החדשה יותר. המדד וימי המסחר לא נשמרים כי הם משתנים כל יום.
+let savedFrom=null;
+function collectSettings(){
+  const o=Object.fromEntries(SET_IDS.map(i=>[i,$(i).value]));
+  o.from=$("from").value||savedFrom;
+  o.savedAt=Date.now();
+  return o;
+}
+function saveSettings(){
+  const o=collectSettings();savedFrom=o.from;
+  try{localStorage.setItem("maofSettings",JSON.stringify(o));return true;}catch(e){return false;}
+}
+function applySettings(o){
+  SET_IDS.forEach(i=>{if(o[i]!==undefined)$(i).value=o[i];});
+  savedFrom=o.from||null;
+  if(savedFrom&&[...$("from").options].some(x=>x.value===savedFrom)) $("from").value=savedFrom;
+}
+function localSettings(){try{return JSON.parse(localStorage.getItem("maofSettings"));}catch(e){return null;}}
+function loadSettings(){const o=localSettings();if(o) applySettings(o);}
+async function loadServerSettings(){
+  if(!WORKER_URL) return;
+  try{
+    const res=await fetch(WORKER_URL+"/data/settings",{cache:"no-store",signal:AbortSignal.timeout(6000)});
+    if(!res.ok) return;
+    const o=await res.json(),local=localSettings();
+    if(local&&(local.savedAt||0)>=o.savedAt) return;
+    applySettings(o);
+    try{localStorage.setItem("maofSettings",JSON.stringify(o));}catch(e){}
+    if(series.length) applyPreset();
+  }catch(e){}
+}
+async function saveAllSettings(){
+  const say=(c,m)=>$("statusSet").innerHTML='<div class="'+c+'">'+m+'</div>';
+  const local=saveSettings();
+  const onlyHere=local?"ההגדרות נשמרו בדפדפן הזה.":"לא ניתן לשמור בדפדפן הזה.";
+  const pw=$("pwSet").value;
+  if(!WORKER_URL||!pw){say("warn",onlyHere+" כדי לשמור לכל המכשירים הזן סיסמה.");return;}
+  try{
+    const res=await fetch(WORKER_URL+"/data/settings",{method:"PUT",headers:{Authorization:"Bearer "+encodeURIComponent(pw),"Content-Type":"text/plain; charset=utf-8"},body:JSON.stringify(collectSettings())});
+    if(res.ok) say("good","ההגדרות נשמרו בשרת ויופיעו בכל מכשיר.");
+    else say("warn",onlyHere+(res.status===401?" סיסמה שגויה.":res.status===404?" צריך לעדכן את קוד ה-Worker.":" השמירה בשרת נכשלה ("+res.status+")."));
+  }catch(e){say("warn",onlyHere+" אין חיבור לשרת.");}
+}
 function resetSettings(){
   SET_IDS.forEach(i=>$(i).value=DEF[i]);
   $("cur").value=$("cur").defaultValue;
-  $("from").selectedIndex=0;$("expiry").selectedIndex=0;
+  $("from").selectedIndex=0;$("expiry").selectedIndex=0;savedFrom=null;
   setDays();
-  try{localStorage.removeItem("maofSettings");}catch(e){}
+  saveSettings();
   if(series.length) applyPreset();
 }
 function pickExpiry(){
@@ -756,7 +804,8 @@ $("clear").onclick=()=>{try{localStorage.removeItem("maofData");localStorage.rem
   build();
 });
 ["cur","from","horizon","days","width","low","high","mult","t1","t2","t3","rd","rp","rec","cmp"].forEach(id=>$(id).addEventListener("input",render));
-SET_IDS.forEach(id=>$(id).addEventListener("input",saveSettings));
+[...SET_IDS,"from"].forEach(id=>$(id).addEventListener("input",saveSettings));
+$("saveSet").onclick=saveAllSettings;
 $("reset").onclick=resetSettings;
 $("more").addEventListener("toggle",render);
 ["preset","wing"].forEach(id=>$(id).onchange=applyPreset);
@@ -790,7 +839,7 @@ async function refreshIndex(){
 }
 if(LIVE_URL){refreshIndex();setInterval(refreshIndex,5000);}
 
-loadSettings();setDays();
+loadSettings();setDays();loadServerSettings();
 summary();
 restore("maofData","history",load).then(local=>{
   if(!local) return;

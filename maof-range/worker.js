@@ -125,7 +125,7 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     const path = new URL(request.url).pathname;
     try {
-      const file = /^\/data\/(history|future|last)$/.exec(path);
+      const file = /^\/data\/(history|future|last|settings)$/.exec(path);
       if (file) return await dataFile(request, env, file[1]);
       if (path === '/stats') return await stats(request, env);
       if (path === '/' && request.method === 'GET') return reply(await currentIndex());
