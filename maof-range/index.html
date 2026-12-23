@@ -56,6 +56,10 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center}
 .drop.over{border-color:var(--s1)}
 #mainBar button{font-weight:600}
+.copy{font-size:12px;padding:1px 8px;margin-inline-start:6px;font-weight:400}
+.paper{display:block;margin-top:2px}
+#recPapers table{margin-top:8px}
+#recPapers td{font-size:15px}
 .lad{margin-top:8px}
 .lrow{display:grid;grid-template-columns:92px 1fr 52px;gap:8px;align-items:center;padding:2px 6px;border-bottom:1px solid var(--line)}
 .lad.cmp .lrow{grid-template-columns:92px 1fr 52px 62px}
@@ -130,6 +134,8 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   <div class="facts" id="facts"></div>
   <div id="live" class="muted" aria-live="polite"></div>
   <div class="tiles" id="recOut"></div>
+  <div class="scroll" id="recPapers"></div>
+  <div class="muted" id="paperNote"></div>
   <div class="row" style="margin-top:10px"><label>השוואה לפקיעה נוספת (עמודה)<select id="cmp"></select></label></div>
   <div id="riskChart"></div>
   <div class="scroll" id="zones"></div>
@@ -518,9 +524,9 @@ function expiryTable(){
   const c=cur();
   const rows=expiryList().map(e=>{
     const n=Math.max(tradingDays(e),1),m=model(n),[lo,hi]=recommend(m);
-    const cell=x=>x?num(fmt(x.level)+" ("+sgn(x.d,1)+")")+" · "+pct(x.p):"–";
+    const cell=(x,cp)=>x?num(fmt(x.level)+" ("+sgn(x.d,1)+")")+" · "+pct(x.p)+paperLines(cp,e,x.level):"–";
     const inside=lo&&hi?pct(Math.max(0,1-m.prob(lo.level)-m.prob(hi.level))):"–";
-    return "<tr><td>"+dstr(e)+"</td><td>"+n+"</td><td>"+(hi?fmt(hi.start):"–")+"</td><td>"+(lo?fmt(lo.start):"–")+"</td><td>"+cell(hi)+"</td><td>"+cell(lo)+"</td><td>"+inside+"</td></tr>";
+    return "<tr><td>"+dstr(e)+"</td><td>"+n+"</td><td>"+(hi?fmt(hi.start):"–")+"</td><td>"+(lo?fmt(lo.start):"–")+"</td><td>"+cell(hi,"C")+"</td><td>"+cell(lo,"P")+"</td><td>"+inside+"</td></tr>";
   });
   $("expTbl").innerHTML='<table><thead><tr><th>פקיעה</th><th>ימי מסחר</th><th>ירוק מעל</th><th>ירוק מתחת ל-</th><th>המלצה עליונה · סיכוי</th><th>המלצה תחתונה · סיכוי</th><th>סיכוי לפקוע ביניהן</th></tr></thead><tbody>'+rows.join("")+"</tbody></table>";
   $("expNote").textContent=future.length?"התאריכים מקובץ הפקיעות העתידיות.":"לא נטען קובץ פקיעות עתידיות: התאריכים משוערים לפי יום שישי האחרון בכל חודש.";
@@ -651,11 +657,65 @@ function riskChart(){
   $("recOut").innerHTML=[["המלצה בעלייה",rec[1],"מעל"],["המלצה בירידה",rec[0],"מתחת"]].map(([name,x,w])=>
     '<div class="tile"><b>'+(x?fmt(x.level):"–")+'</b><span>'+name+(x?": "+num(sgn(x.d,1))+" מהמדד, "+num(fmt(Math.abs(x.level-c)))+" נק' · סיכוי לפקוע "+w+": "+pct(x.p):": אין אזור ירוק בספים שנבחרו")+'</span></div>').join("");
   const e=chosenExpiry();
+  recPapers(rec,e);
   $("facts").innerHTML="מדד נוכחי <b>"+fmt(c,2)+"</b> · "+
     ($("horizon").value==="days"?"<b>"+m.days+"</b> ימי מסחר לפקיעה ("+dstr(e)+")":"אופק: חודש מלא")+
     " · פקיעה אחרונה <b>"+fmt(l,2)+"</b> ("+dstr(L.d)+", "+num(sgn(c/l-1))+" מאז)"+
     (near?"<br>טווח ±"+fmt(pts100)+" נק' ("+num(fmt(c-pts100)+" – "+fmt(c+pts100))+"): לפקוע בתוכו <b>"+pct(Math.max(0,1-m.prob(c-pts100)-m.prob(c+pts100)))+"</b>":"");
 }
+/* ---------- ניירות: שם ומספר ---------- */
+let papers=null,papersState="loading";
+// שם הנייר כפי שהוא מופיע בבורסה, למשל תP003610M612-35
+const seriesCode=e=>String(e.getUTCFullYear()%10)+String(e.getUTCMonth()+1).padStart(2,"0");
+const paperName=(cp,e,strike)=>"ת"+cp+String(strike).padStart(6,"0")+"M"+seriesCode(e)+"-35";
+const paperNumber=(cp,e,strike)=>papers?.[cp+seriesCode(e)+":"+strike]||null;
+const copyBtn=(value,label)=>'<button type="button" class="copy" data-copy="'+value+'" aria-label="העתק '+label+'">העתק</button>';
+const nameHtml=name=>'<bdi dir="ltr">'+name+'</bdi>'+copyBtn(name,"שם נייר");
+const numberHtml=n=>n?num(n)+copyBtn(n,"מספר נייר"):"–";
+function paperLines(cp,e,strike){
+  const n=paperNumber(cp,e,strike);
+  return '<span class="paper">'+nameHtml(paperName(cp,e,strike))+'</span><span class="paper">'+numberHtml(n)+'</span>';
+}
+function recPapers(rec,e){
+  const rows=[["בעלייה","Call","C",rec[1]],["בירידה","Put","P",rec[0]]].filter(x=>x[3]).map(([side,type,cp,x])=>
+    ({side,type,strike:x.level,name:paperName(cp,e,x.level),n:paperNumber(cp,e,x.level)}));
+  if(!rows.length){$("recPapers").innerHTML="";$("paperNote").textContent="";return;}
+  const all=rows.map(x=>(x.n||"")+"\t"+x.name).join("\n");
+  $("recPapers").innerHTML='<table><thead><tr><th>המלצה</th><th>מספר נייר</th><th>שם נייר</th></tr></thead><tbody>'+
+    rows.map(x=>'<tr><td>'+x.side+' · '+x.type+' '+fmt(x.strike)+'</td><td>'+numberHtml(x.n)+'</td><td>'+nameHtml(x.name)+'</td></tr>').join("")+
+    '</tbody></table><button type="button" class="copy" data-copy="'+all+'">העתק את שני הניירות</button>';
+  const why={loading:"טוען מספרי ניירות…",old:"כדי לקבל מספרי ניירות צריך לעדכן את קוד ה-Worker.",error:"לא ניתן לטעון כרגע מספרי ניירות."}[papersState];
+  $("paperNote").textContent="סדרה חודשית לפקיעה "+dstr(e)+". "+(why||(rows.some(x=>!x.n)?"נייר ללא מספר לא נמצא ברשימת גלובס.":""));
+}
+async function loadPapers(){
+  const url=window.MAOF_WORKER_URL;
+  if(!url) return;
+  try{
+    const res=await fetch(url+"/papers",{cache:"no-store",signal:AbortSignal.timeout(8000)});
+    if(res.status===404) papersState="old";
+    else{
+      const d=await res.json();
+      if(!res.ok||!d.papers) throw new Error("bad response");
+      papers=d.papers;papersState="ok";
+    }
+  }catch(e){if(!papers) papersState="error";}
+  render();
+}
+async function copyText(value){
+  try{await navigator.clipboard.writeText(value);return true;}
+  catch(e){
+    const t=document.createElement("textarea");t.value=value;document.body.append(t);t.select();
+    const ok=document.execCommand("copy");t.remove();return ok;
+  }
+}
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("[data-copy]");
+  if(!b) return;
+  const label=b.dataset.label||(b.dataset.label=b.textContent);
+  b.textContent=await copyText(b.dataset.copy)?"הועתק":"לא הועתק";
+  setTimeout(()=>{b.textContent=label;},1500);
+});
+
 function history(){
   const from=+$("from").value,d=series.filter(x=>x.r!==null&&x.d.getUTCFullYear()>=from);
   const m=Math.max(0.05,...d.map(x=>Math.abs(x.r)));
@@ -879,6 +939,8 @@ restore("maofData","history",load).then(local=>{
   }catch(e){}
 });
 restore("maofFuture","future",loadFuture);
+loadPapers();
+setInterval(()=>{if(!document.hidden) loadPapers();},300000);
 </script>
 </body>
 </html>

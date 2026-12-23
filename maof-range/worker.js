@@ -1,4 +1,4 @@
-// Cloudflare Worker for maof-range: TA-35 index from Globes, expiry files and daily statistics in D1.
+// Cloudflare Worker for maof-range: TA-35 index and option paper numbers from Globes, expiry files and daily statistics in D1.
 // Required: D1 binding named DB, secret named ALLOWED_EMAIL (the only Google account that may write),
 // Cron Trigger "0 16,17 * * MON-FRI" (UTC) for the end-of-day statistics.
 const FEED_URL = 'https://www.globes.co.il/portal/optionlist/OptionData.aspx?TypeID=15&TabID=3&ExpiryDate=&roundTheMoney=0';
@@ -17,6 +17,19 @@ let cache = null;
 
 const reply = (data, status = 200) => Response.json(data, { status, headers: CORS });
 
+// One option per segment from index 3: field 1 = paper number, field 2 = symbol (T35-P003610M612).
+// Returns { "P612:3610": "86956935" } for the monthly series only.
+function parsePapers(segments) {
+  const papers = {};
+  for (const raw of segments.slice(3)) {
+    const fields = raw.split('|');
+    const match = /^T35-([CP])(\d{4,6})M(\d{3})$/.exec((fields[2] || '').trim());
+    const number = (fields[1] || '').trim();
+    if (match && /^\d{6,9}$/.test(number)) papers[`${match[1]}${match[3]}:${Number(match[2])}`] = number;
+  }
+  return papers;
+}
+
 async function currentIndex() {
   if (!cache || Date.now() - cache.at > CACHE_MS) {
     const response = await fetch(FEED_URL, { headers: { 'User-Agent': 'TLV35/1.0 (personal use)' } });
@@ -26,7 +39,7 @@ async function currentIndex() {
     const indexValue = Number(((segments[1] || '').split('|')[1] || '').replace(/,/g, ''));
     if (!(indexValue > 0)) throw new Error('unexpected feed format');
     const sourceTime = (segments[0].split('|')[1] || '').trim() || null;
-    cache = { at: Date.now(), data: { indexValue, sourceTime } };
+    cache = { at: Date.now(), data: { indexValue, sourceTime }, papers: parsePapers(segments) };
   }
   return cache.data;
 }
@@ -164,6 +177,10 @@ export default {
       if (file) return await dataFile(request, env, file[1]);
       if (path === '/stats') return await stats(request, env);
       if (path === '/' && request.method === 'GET') return reply(await currentIndex());
+      if (path === '/papers' && request.method === 'GET') {
+        await currentIndex();
+        return reply({ papers: cache.papers });
+      }
       return reply({ error: 'not found' }, 404);
     } catch (error) {
       return reply({ error: error.message }, 502);
