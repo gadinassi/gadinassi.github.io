@@ -1,121 +1,113 @@
-<!doctype html>
-<html lang="he" dir="rtl" data-lang="he">
+<!DOCTYPE html>
+
+<html data-fixed-lang="he" data-lang="he" dir="rtl" lang="he">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>מחשבונים – Walk&amp;Run</title>
-<meta name="title-he" content="מחשבון קצב, קלוריות ואזורי דופק – Walk&amp;Run">
-<meta name="title-en" content="Pace, calorie and heart-rate zone calculators – Walk&amp;Run">
-<meta name="description" content="מחשבונים חינמיים להליכה וריצה: קצב ומהירות, זמן צפוי למרוץ, קלוריות ואזורי דופק. Free walking and running calculators: pace, race time prediction, calories and heart rate zones.">
-<meta name="google-adsense-account" content="ca-pub-8028256336722063">
-<link rel="icon" href="img/icon-512.png">
-<link rel="stylesheet" href="style.css">
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>מחשבון קצב, קלוריות ואזורי דופק – Walk&amp;Run</title>
+
+
+<meta content="מחשבונים חינמיים להליכה וריצה: קצב ומהירות, זמן צפוי למרוץ, קלוריות ואזורי דופק." name="description"/>
+<meta content="ca-pub-8028256336722063" name="google-adsense-account"/>
+<link href="img/icon-512.png" rel="icon"/>
+<link href="style.css" rel="stylesheet"/>
 <script src="lang.js"></script>
-<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8028256336722063" crossorigin="anonymous"></script>
-</head>
+<script async="" crossorigin="anonymous" src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-8028256336722063"></script>
+<link href="https://gadinassi.github.io/tools.html" rel="canonical"/><link href="https://gadinassi.github.io/tools.html" hreflang="he" rel="alternate"/><link href="https://gadinassi.github.io/en/tools.html" hreflang="en" rel="alternate"/><link href="https://gadinassi.github.io/tools.html" hreflang="x-default" rel="alternate"/></head>
 <body>
-
 <header class="top"><div class="wrap">
-  <a class="brand" href="./"><img src="img/icon-512.png" alt=""><span dir="ltr">Walk&amp;Run</span></a>
-  <nav class="links">
-    <a href="search.html">🔍 <span data-l="he">חיפוש</span><span data-l="en">Search</span></a>
-    <a href="features.html"><span data-l="he">כל האפשרויות</span><span data-l="en">All features</span></a>
-    <a href="articles/"><span data-l="he">מאמרים</span><span data-l="en">Articles</span></a>
-    <a href="tools.html"><span data-l="he">מחשבונים</span><span data-l="en">Calculators</span></a>
-    <a href="./#download"><span data-l="he">הורדה</span><span data-l="en">Download</span></a>
-    <a href="about.html"><span data-l="he">אודות</span><span data-l="en">About</span></a>
-  </nav>
-  <button class="lang-btn" onclick="toggleLang()"><span data-l="he">English</span><span data-l="en">עברית</span></button>
+<a class="brand" href="./"><img alt="" src="img/icon-512.png"/><span dir="ltr">Walk&amp;Run</span></a>
+<nav class="links">
+<a href="search.html">🔍 <span>חיפוש</span></a>
+<a href="features.html"><span>כל האפשרויות</span></a>
+<a href="articles/"><span>מאמרים</span></a>
+<a href="tools.html"><span>מחשבונים</span></a>
+<a href="./#download"><span>הורדה</span></a>
+<a href="about.html"><span>אודות</span></a>
+</nav>
+<a class="lang-btn" href="en/tools.html" hreflang="en">English</a>
 </div></header>
-
 <article class="guide">
-  <h1><span data-l="he">מחשבונים להליכה וריצה</span><span data-l="en">Walking and running calculators</span></h1>
-  <p class="note" data-l="he">כל החישובים נעשים בדפדפן שלכם ולא נשלחים לשום מקום. התוצאות הן הערכות.</p>
-  <p class="note" data-l="en">Everything is calculated in your browser and sent nowhere. Results are estimates.</p>
-  <div class="toc"><a href="#pace"><span data-l="he">קצב ומהירות</span><span data-l="en">Pace and speed</span></a> ·
-    <a href="#predict"><span data-l="he">זמן צפוי למרוץ</span><span data-l="en">Race time prediction</span></a> ·
-    <a href="#cal"><span data-l="he">קלוריות</span><span data-l="en">Calories</span></a> ·
-    <a href="#hr"><span data-l="he">אזורי דופק</span><span data-l="en">Heart rate zones</span></a></div>
+<h1><span>מחשבונים להליכה וריצה</span></h1>
+<p class="note">כל החישובים נעשים בדפדפן שלכם ולא נשלחים לשום מקום. התוצאות הן הערכות.</p>
 
-  <!-- Pace -->
-  <section class="calc" id="pace">
-    <h2><span data-l="he">⏱️ קצב ומהירות</span><span data-l="en">⏱️ Pace and speed</span></h2>
-    <p data-l="he">הזינו מרחק וזמן, וקבלו קצב לקילומטר, מהירות וזמני ביניים.</p>
-    <p data-l="en">Enter a distance and a time to get your pace per kilometer, speed and splits.</p>
-    <div class="fields">
-      <label><span data-l="he">מרחק (ק"מ)</span><span data-l="en">Distance (km)</span>
-        <input id="p-dist" type="number" min="0.1" step="0.01" value="5" inputmode="decimal"></label>
-      <label><span data-l="he">זמן (שע:דק:שנ או דק:שנ)</span><span data-l="en">Time (h:mm:ss or mm:ss)</span>
-        <input id="p-time" type="text" value="30:00" dir="ltr"></label>
-    </div>
-    <div class="chips"><span data-l="he">מרחק מהיר:</span><span data-l="en">Quick distance:</span>
-      <button data-d="5">5</button><button data-d="10">10</button><button data-d="21.0975" data-he="חצי מרתון" data-en="Half">21.1</button><button data-d="42.195" data-he="מרתון" data-en="Marathon">42.2</button></div>
-    <div class="result" id="p-out" aria-live="polite"></div>
-  </section>
+<div class="toc"><a href="#pace"><span>קצב ומהירות</span></a> ·
+    <a href="#predict"><span>זמן צפוי למרוץ</span></a> ·
+    <a href="#cal"><span>קלוריות</span></a> ·
+    <a href="#hr"><span>אזורי דופק</span></a></div>
+<!-- Pace -->
+<section class="calc" id="pace">
+<h2><span>⏱️ קצב ומהירות</span></h2>
+<p>הזינו מרחק וזמן, וקבלו קצב לקילומטר, מהירות וזמני ביניים.</p>
 
-  <!-- Prediction -->
-  <section class="calc" id="predict">
-    <h2><span data-l="he">🏁 זמן צפוי למרוץ</span><span data-l="en">🏁 Race time prediction</span></h2>
-    <p data-l="he">לפי תוצאה במרחק אחד, הערכה לשאר המרחקים בנוסחת ריגל (T2 = T1 × (D2/D1)<sup>1.06</sup>) – אותה נוסחה שהאפליקציה משתמשת בה. ההערכה מניחה שהתאמנתם גם למרחק הארוך; לרוב היא אופטימית למרחקים ארוכים מאוד.</p>
-    <p data-l="en">From a result at one distance, an estimate for the others using Riegel's formula (T2 = T1 × (D2/D1)<sup>1.06</sup>) – the same formula the app uses. It assumes you've trained for the longer distance, and tends to be optimistic for very long ones.</p>
-    <div class="fields">
-      <label><span data-l="he">מרחק שרצתם (ק"מ)</span><span data-l="en">Distance you ran (km)</span>
-        <input id="r-dist" type="number" min="1" step="0.01" value="5" inputmode="decimal"></label>
-      <label><span data-l="he">הזמן שלכם</span><span data-l="en">Your time</span>
-        <input id="r-time" type="text" value="30:00" dir="ltr"></label>
-    </div>
-    <div class="result" id="r-out" aria-live="polite"></div>
-  </section>
+<div class="fields">
+<label><span>מרחק (ק"מ)</span>
+<input id="p-dist" inputmode="decimal" min="0.1" step="0.01" type="number" value="5"/></label>
+<label><span>זמן (שע:דק:שנ או דק:שנ)</span>
+<input dir="ltr" id="p-time" type="text" value="30:00"/></label>
+</div>
+<div class="chips"><span>מרחק מהיר:</span>
+<button data-d="5">5</button><button data-d="10">10</button><button data-d="21.0975" data-en="Half" data-he="חצי מרתון">21.1</button><button data-d="42.195" data-en="Marathon" data-he="מרתון">42.2</button></div>
+<div aria-live="polite" class="result" id="p-out"></div>
+</section>
+<!-- Prediction -->
+<section class="calc" id="predict">
+<h2><span>🏁 זמן צפוי למרוץ</span></h2>
+<p>לפי תוצאה במרחק אחד, הערכה לשאר המרחקים בנוסחת ריגל (T2 = T1 × (D2/D1)<sup>1.06</sup>) – אותה נוסחה שהאפליקציה משתמשת בה. ההערכה מניחה שהתאמנתם גם למרחק הארוך; לרוב היא אופטימית למרחקים ארוכים מאוד.</p>
 
-  <!-- Calories -->
-  <section class="calc" id="cal">
-    <h2><span data-l="he">🔥 קלוריות</span><span data-l="en">🔥 Calories</span></h2>
-    <p data-l="he">הערכה לפי ערכי MET (יחידת מאמץ ביחס למנוחה) מתוך טבלאות פעילות גופנית מקובלות: קלוריות ≈ MET × משקל (ק"ג) × שעות. ההוצאה האמיתית משתנה מאדם לאדם, ותלויה גם בשיפוע ובכושר.</p>
-    <p data-l="en">An estimate from MET values (effort relative to rest) from standard physical-activity tables: calories ≈ MET × weight (kg) × hours. Real burn varies from person to person, and with slope and fitness.</p>
-    <div class="fields">
-      <label><span data-l="he">משקל (ק"ג)</span><span data-l="en">Weight (kg)</span>
-        <input id="c-w" type="number" min="30" max="250" step="0.1" value="75" inputmode="decimal"></label>
-      <label><span data-l="he">מרחק (ק"מ)</span><span data-l="en">Distance (km)</span>
-        <input id="c-dist" type="number" min="0.1" step="0.01" value="5" inputmode="decimal"></label>
-      <label><span data-l="he">זמן</span><span data-l="en">Time</span>
-        <input id="c-time" type="text" value="45:00" dir="ltr"></label>
-    </div>
-    <div class="result" id="c-out" aria-live="polite"></div>
-  </section>
+<div class="fields">
+<label><span>מרחק שרצתם (ק"מ)</span>
+<input id="r-dist" inputmode="decimal" min="1" step="0.01" type="number" value="5"/></label>
+<label><span>הזמן שלכם</span>
+<input dir="ltr" id="r-time" type="text" value="30:00"/></label>
+</div>
+<div aria-live="polite" class="result" id="r-out"></div>
+</section>
+<!-- Calories -->
+<section class="calc" id="cal">
+<h2><span>🔥 קלוריות</span></h2>
+<p>הערכה לפי ערכי MET (יחידת מאמץ ביחס למנוחה) מתוך טבלאות פעילות גופנית מקובלות: קלוריות ≈ MET × משקל (ק"ג) × שעות. ההוצאה האמיתית משתנה מאדם לאדם, ותלויה גם בשיפוע ובכושר.</p>
 
-  <!-- HR zones -->
-  <section class="calc" id="hr">
-    <h2><span data-l="he">❤️ אזורי דופק</span><span data-l="en">❤️ Heart rate zones</span></h2>
-    <p data-l="he">אם אתם יודעים את הדופק המרבי שלכם – הזינו אותו. אחרת נשתמש בהערכה לפי גיל (Tanaka: ‎208 − 0.7 × גיל), שהיא גסה: הדופק המרבי האמיתי יכול להיות שונה ב-10 פעימות ויותר.</p>
-    <p data-l="en">If you know your maximum heart rate, enter it. Otherwise we use an age-based estimate (Tanaka: 208 − 0.7 × age), which is rough: your true maximum can differ by 10 beats or more.</p>
-    <div class="fields">
-      <label><span data-l="he">גיל</span><span data-l="en">Age</span>
-        <input id="h-age" type="number" min="10" max="100" value="40" inputmode="numeric"></label>
-      <label><span data-l="he">דופק מרבי ידוע (לא חובה)</span><span data-l="en">Known max heart rate (optional)</span>
-        <input id="h-max" type="number" min="100" max="230" placeholder="—" inputmode="numeric"></label>
-    </div>
-    <div class="result" id="h-out" aria-live="polite"></div>
-  </section>
+<div class="fields">
+<label><span>משקל (ק"ג)</span>
+<input id="c-w" inputmode="decimal" max="250" min="30" step="0.1" type="number" value="75"/></label>
+<label><span>מרחק (ק"מ)</span>
+<input id="c-dist" inputmode="decimal" min="0.1" step="0.01" type="number" value="5"/></label>
+<label><span>זמן</span>
+<input dir="ltr" id="c-time" type="text" value="45:00"/></label>
+</div>
+<div aria-live="polite" class="result" id="c-out"></div>
+</section>
+<!-- HR zones -->
+<section class="calc" id="hr">
+<h2><span>❤️ אזורי דופק</span></h2>
+<p>אם אתם יודעים את הדופק המרבי שלכם – הזינו אותו. אחרת נשתמש בהערכה לפי גיל (Tanaka: ‎208 − 0.7 × גיל), שהיא גסה: הדופק המרבי האמיתי יכול להיות שונה ב-10 פעימות ויותר.</p>
 
-  <section class="calc">
-    <h2><span data-l="he">📱 בלי לחשב ידנית</span><span data-l="en">📱 Skip the math</span></h2>
-    <p data-l="he">Walk&amp;Run מחשבת את כל אלה לבד בכל אימון: קצב לכל קילומטר, קלוריות לפי המשקל והגיל שלכם, זמן באזורי הדופק, וזמנים צפויים ל-5 ק"מ, 10 ק"מ וחצי מרתון לפי האימונים הטובים שלכם. <a href="./#download">להורדה חינם</a>.</p>
-    <p data-l="en">Walk&amp;Run works all of this out for you on every workout: pace per kilometer, calories from your weight and age, time in each heart rate zone, and predicted 5K, 10K and half-marathon times from your best workouts. <a href="./#download">Download it free</a>.</p>
-  </section>
+<div class="fields">
+<label><span>גיל</span>
+<input id="h-age" inputmode="numeric" max="100" min="10" type="number" value="40"/></label>
+<label><span>דופק מרבי ידוע (לא חובה)</span>
+<input id="h-max" inputmode="numeric" max="230" min="100" placeholder="—" type="number"/></label>
+</div>
+<div aria-live="polite" class="result" id="h-out"></div>
+</section>
+<section class="calc">
+<h2><span>📱 בלי לחשב ידנית</span></h2>
+<p>Walk&amp;Run מחשבת את כל אלה לבד בכל אימון: קצב לכל קילומטר, קלוריות לפי המשקל והגיל שלכם, זמן באזורי הדופק, וזמנים צפויים ל-5 ק"מ, 10 ק"מ וחצי מרתון לפי האימונים הטובים שלכם. <a href="./#download">להורדה חינם</a>.</p>
+
+</section>
 </article>
-
 <footer><div class="wrap">
-  <span data-l="he">© 2026 גדי נשיא (Gadi Nassi). כל הזכויות שמורות.</span>
-  <span data-l="en">© 2026 Gadi Nassi. All rights reserved.</span>
-  <span>
-    <a href="./"><span data-l="he">דף הבית</span><span data-l="en">Home</span></a> ·
-    <a href="articles/"><span data-l="he">מאמרים</span><span data-l="en">Articles</span></a> ·
-    <a href="about.html"><span data-l="he">אודות</span><span data-l="en">About</span></a> ·
-    <a href="privacy.html"><span data-l="he">פרטיות</span><span data-l="en">Privacy</span></a> ·
-    <a href="contact.html"><span data-l="he">צור קשר</span><span data-l="en">Contact</span></a>
-  </span>
-</div></footer>
+<span>© 2026 גדי נשיא (Gadi Nassi). כל הזכויות שמורות.</span>
 
+<span>
+<a href="./"><span>דף הבית</span></a> ·
+    <a href="articles/"><span>מאמרים</span></a> ·
+    <a href="about.html"><span>אודות</span></a> ·
+    <a href="privacy.html"><span>פרטיות</span></a> ·
+    <a href="contact.html"><span>צור קשר</span></a>
+</span>
+</div></footer>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
