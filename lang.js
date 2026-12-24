@@ -15,7 +15,24 @@
     if (t) document.title = t.content;
     try { document.dispatchEvent(new Event('langchange')); } catch (e) {}
   }
-  apply(pick());
+  // A page written in one language (data-fixed-lang) keeps it; the other language has its own URL.
+  var fixed = html.getAttribute('data-fixed-lang');
+  if (fixed === 'he' && new URLSearchParams(location.search).get('lang') === 'en')
+    location.replace(location.pathname.replace('/articles/', '/articles/en/') + location.hash);
+  if (fixed) { try { localStorage.setItem('lang', fixed); } catch (e) {} }
+  apply(fixed || pick());
+  // On the two-language pages, article links follow the chosen language.
+  function articleLinks() {
+    if (fixed) return;
+    var en = html.getAttribute('data-lang') === 'en';
+    var links = document.querySelectorAll('a[href*="articles/"]');
+    for (var i = 0; i < links.length; i++) {
+      var h = links[i].getAttribute('href').replace('articles/en/', 'articles/');
+      links[i].setAttribute('href', en ? h.replace('articles/', 'articles/en/') : h);
+    }
+  }
+  document.addEventListener('DOMContentLoaded', articleLinks);
+  document.addEventListener('langchange', articleLinks);
   // A #link can match one copy per language: scroll to the copy that is shown.
   function jump() {
     var id = decodeURIComponent(location.hash.slice(1));

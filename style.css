@@ -153,3 +153,10 @@ section.support h2 { margin-top: 0; }
 .bit > div { flex: 1 1 220px; }
 .bit p { margin: 4px 0; }
 [hidden] { display: none !important; }
+
+.byline { color: var(--muted); font-size: .9rem; margin: 0 0 14px; }
+a.lang-btn { text-decoration: none; }
+.el-banner { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; justify-content: space-between;
+  border: 2px solid var(--accent2); background: var(--card); border-radius: 18px; padding: 20px 24px; }
+.el-banner > div:first-child { flex: 1 1 420px; }
+.el-banner h2 { margin: 0 0 6px; }
