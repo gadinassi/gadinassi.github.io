@@ -379,7 +379,7 @@ function loadFuture(txt){
   if(!rows.length){futStatus("לא נמצאו תאריכים בקובץ.");return false;}
   const warns=[],typed=rows.some(r=>r.some(c=>/חודשי|monthly/i.test(c)));
   let items=rows.filter(r=>!typed||r.some(c=>/חודשי|monthly/i.test(c))).map(r=>parseDate(r.find(c=>parseDate(c))));
-  items=items.filter(d=>d>=todayUTC()).sort((a,b)=>a-b);
+  items=items.filter(d=>d>todayUTC()).sort((a,b)=>a-b);  // ביום הפקיעה כבר עוברים לפקיעה הבאה
   const map=new Map();
   items.forEach(d=>map.set(typed?d.getTime():d.getUTCFullYear()+"-"+d.getUTCMonth(),d));
   if(!typed) warns.push("אין עמודת סוג, ולכן נלקח התאריך האחרון בכל חודש. בדוק את הרשימה.");
@@ -397,7 +397,7 @@ function defaultExpiry(){
   for(let m=0;;m++){
     const d=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+m+1,0));
     while(d.getUTCDay()!==5) d.setUTCDate(d.getUTCDate()-1);
-    if(d>=t) return d;
+    if(d>t) return d;  // ביום הפקיעה כבר עוברים לפקיעה הבאה
   }
 }
 const chosenExpiry=()=>future[+$("expiry").value]||defaultExpiry();
