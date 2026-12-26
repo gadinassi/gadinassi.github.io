@@ -30,6 +30,8 @@
   };
   let draft = {}, lastRaw = null;  // draft: ערכי סליידרים שעוד לא נשמרו
   const rule = () => effective({ ...stored(), ...draft });
+  /* המרווח היחיד שנבחר: {cp, strike (המימוש הנמכר), month}, או null. */
+  const picked = () => stored().only || null;
 
   const el = id => document.getElementById(id);
   const section = document.createElement("section");
@@ -40,7 +42,7 @@
     .rsl .helptext{position:absolute;z-index:5;top:100%;right:0;left:0}
     .rsl .help:hover+.helptext[hidden]{display:block}
     .rtables{display:flex;flex-wrap:wrap;gap:12px}.rtables>div{flex:1;min-width:300px;max-height:430px;overflow:auto}
-    .rtables th,.rtables td{padding:4px 3px;font-size:12px;white-space:normal}.rtables th{position:sticky;top:0;background:var(--card)}.rtables tr.rec td{font-weight:700;border-block:2px solid var(--ink)}
+    .rtables th,.rtables td{padding:4px 3px;font-size:12px;white-space:normal}.rtables th{position:sticky;top:0;background:var(--card)}.rtables tr.rec td{font-weight:700;border-block:2px solid var(--ink)}.rtables tr.only td{outline:2px solid var(--s1);outline-offset:-2px}.rtables label.pick{flex-direction:row;justify-content:center;align-items:center;font-size:12px;color:var(--ink);cursor:pointer}
     #ruleChart{position:relative;direction:ltr;min-height:420px}#ruleChart svg{display:block;width:100%;height:auto}
     #ruleChart text{fill:var(--ink2);font-size:12px}
   </style>
@@ -52,6 +54,7 @@
   </div>`).join("")}</div>
   <div class="row"><button type="button" id="ruleSave">שמור לדף ולפאנל</button><span id="ruleState" class="muted" aria-live="polite"></span></div>
   <div class="muted" id="ruleNote"></div>
+  <div class="row"><span id="rulePicked"></span><button type="button" id="ruleAll" hidden>בטל בחירה (כל המימושים)</button></div>
   <div id="ruleChart"></div>
   <div class="rtables"><div id="ruleCall"></div><div id="rulePut"></div></div>`;
   const app = el("app");
@@ -70,7 +73,7 @@
     return rows;
   }
 
-  function chart(sides, recs, s, index, ymax) {
+  function chart(sides, recs, s, index, ymax, chosen) {
     const box = el("ruleChart"), W = Math.max(320, box.clientWidth || 1000), M = { l: 52, r: 16 };
     const top = { y: 24, h: 220 }, bottom = { y: 290, h: 110 }, H = 430;
     const all = [...sides.put, ...sides.call].sort((a, b) => a.k - b.k);
@@ -109,6 +112,8 @@
       const k = Math.round((lo + (hi - lo) * i / (W < 600 ? 2 : 6)) / 10) * 10;
       g += text(Math.min(Math.max(x(k), M.l + 14), W - M.r - 16), H - 8, fmt(k));
     }
+    const mine = chosen && sides[chosen.cp === "C" ? "call" : "put"].find(r => r.k === chosen.strike);
+    if (mine) g += `<circle data-only="1" cx="${x(mine.k)}" cy="${y(mine.p)}" r="6" fill="var(--s1)" stroke="var(--card)" stroke-width="2"/>`;
     g += text(M.l + 4, bottom.y - 10, "רווח נדרש לחוזה (₪)", "end") + text(M.l + 4, top.y - 8, "סיכוי", "end");
     box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="סיכוי ורווח נדרש לפי מחיר מימוש">${g}<line class="cross" y1="${top.y}" y2="${bottom.y + bottom.h}" stroke="var(--ink2)" stroke-dasharray="3 3" visibility="hidden"/></svg><div class="tip"></div>`;
     const svg = box.querySelector("svg"), tip = box.querySelector(".tip"), cross = box.querySelector(".cross");
@@ -124,11 +129,11 @@
     svg.onpointerleave = () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); };
   }
 
-  function table(id, name, rows, rec, s, index) {
+  function table(id, name, rows, rec, s, index, cp, chosen) {
     el(id).innerHTML = `<table><thead><tr><th>${name}: מימוש</th><th>מרחק מהמדד</th><th>סיכוי</th><th>טווח סיכון</th><th>רווח מינימלי נדרש</th></tr></thead><tbody>` +
       rows.map(r => {
-        const v = verdict(r.p, s), band = riskBand(r.p, s), isRec = rec && rec.level === r.k;
-        return `<tr data-k="${r.k}"${isRec ? ' class="rec"' : ""}><td>${num(fmt(r.k))}${isRec ? " · המלצה" : ""}</td><td>${num(fmt(Math.round(r.k - index)))} (${num(sgn(r.k / index - 1, 1))})</td><td>${pct(r.p)}</td><td class="${band === "high" ? "" : band === "low" ? "lo" : "mid"}">${BAND_NAME[band]}</td><td>${v.why ? '<span class="muted">' + v.why + "</span>" : "<b>" + fmt(v.need) + " ₪</b>"}</td></tr>`;
+        const v = verdict(r.p, s), band = riskBand(r.p, s), isRec = rec && rec.level === r.k, isOnly = chosen?.cp === cp && chosen.strike === r.k;
+        return `<tr data-k="${r.k}" class="${isRec ? "rec" : ""}${isOnly ? " only" : ""}"><td><label class="pick"><input type="radio" name="ruleOnly" data-only="${cp}:${r.k}"${isOnly ? " checked" : ""} aria-label="בחר רק את ${name} ${r.k}"> ${num(fmt(r.k))}</label>${isRec ? " · המלצה" : ""}</td><td>${num(fmt(Math.round(r.k - index)))} (${num(sgn(r.k / index - 1, 1))})</td><td>${pct(r.p)}</td><td class="${band === "high" ? "" : band === "low" ? "lo" : "mid"}">${BAND_NAME[band]}</td><td>${v.why ? '<span class="muted">' + v.why + "</span>" : "<b>" + fmt(v.need) + " ₪</b>"}</td></tr>`;
       }).join("") + "</tbody></table>";
   }
 
@@ -152,10 +157,18 @@
     const s = rule(), m = model(Math.max(tradingDays(expiry), 1)), index = cur(), recs = recommend(m);
     const ymax = Math.min(0.5, Math.ceil(Math.max(25, s.prob_max + 5, s.band_mid_top + 5) / 5) * 0.05);
     const sides = { put: sideRows(m, -1, index, recs[0], ymax), call: sideRows(m, 1, index, recs[1], ymax) };
+    const month = monthKey(expiry), chosen = picked()?.month === month ? picked() : null;
+    el("ruleAll").hidden = !picked();
+    el("rulePicked").textContent = chosen ? "נבחר מרווח אחד: " + (chosen.cp === "C" ? "CALL " : "PUT ") + fmt(chosen.strike) + " (הגנה " + fmt(chosen.strike + (chosen.cp === "C" ? 10 : -10)) + "). הפאנל יציע כניסה רק בו."
+      : picked() ? "יש בחירה שמורה לפקיעה " + picked().month + ", והיא לא חלה כאן." : "כל המימושים. לבחירת מרווח אחד סמן את העיגול ליד המימוש בטבלה.";
     el("ruleTitle").textContent = "כלל כניסה לפי סיכוי – פקיעה חודשית " + dstr(expiry);
-    chart(sides, recs, s, index, ymax);
-    table("ruleCall", "CALL", sides.call, recs[1], s, index);
-    table("rulePut", "PUT", sides.put, recs[0], s, index);
+    chart(sides, recs, s, index, ymax, chosen);
+    // הגלילה של הטבלאות נשמרת בין רינדורים.
+    for (const [id, name, side, rec, cp] of [["ruleCall", "CALL", sides.call, recs[1], "C"], ["rulePut", "PUT", sides.put, recs[0], "P"]]) {
+      const top = el(id).scrollTop;
+      table(id, name, side, rec, s, index, cp, chosen);
+      el(id).scrollTop = top;
+    }
   };
 
   let frame = 0;
@@ -167,6 +180,19 @@
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(window.ruleRender);
   });
+  /* הבחירה נשמרת מיד, בלי לשמור את הסליידרים שעוד לא נשמרו. */
+  function pick(only) {
+    try { localStorage.setItem("maofRule", JSON.stringify({ ...stored(), only, savedAt: Date.now() })); } catch (e) { el("ruleState").textContent = "לא ניתן לשמור בדפדפן הזה"; return; }
+    lastRaw = localStorage.getItem("maofRule");
+    el("ruleState").textContent = document.documentElement.dataset.maofExec ? "הבחירה נשמרה ועוברת לפאנל." : "הבחירה נשמרה בדפדפן הזה. הסקריפט של maof-exec לא זוהה בדף.";
+    window.ruleRender();
+  }
+  section.addEventListener("change", e => {
+    if (!e.target.dataset.only) return;
+    const [cp, strike] = e.target.dataset.only.split(":");
+    pick({ cp, strike: Number(strike), month: monthKey(todayPlus()) });
+  });
+  el("ruleAll").onclick = () => pick(null);
   el("ruleSave").onclick = () => {
     const savedAt = Date.now(), next = { ...stored(), ...draft, savedAt };
     for (const [k] of SLIDERS) next[k] = effective(next)[k];
