@@ -573,6 +573,7 @@ function render(){
   $("tiles").innerHTML=tiles.map(t=>'<div class="tile"><b>'+t[0]+'</b><span>'+t[1]+'</span></div>').join("");
   riskChart();
   expiryTable();
+  window.ruleRender?.();
   distTable("tblCur",cur(),r);
   distTable("tblLast",L.v,r);
   rangeCheck(r);
@@ -995,5 +996,6 @@ restore("maofFuture","future",loadFuture);
 loadPapers();
 setInterval(()=>{if(!document.hidden) loadPapers();},300000);
 </script>
+<script src="rule.js"></script>
 </body>
 </html>
