@@ -824,7 +824,16 @@ async function refreshIndex(){
     const res=await fetch(LIVE_URL,{cache:"no-store",signal:AbortSignal.timeout(4500)});
     const d=await res.json();
     if(!res.ok||!(d.indexValue>0)) throw new Error("bad response");
-    if(document.activeElement!==$("cur")&&+$("cur").value!==d.indexValue){$("cur").value=d.indexValue;render();}
+    // הסקריפט שומר המלצות רק מדף עם מדד חי מהיום: לפני שהזרם מתעדכן הוא עוד מציג את יום המסחר הקודם.
+    const stamp=()=>{
+      const m=/^(\d\d)\/(\d\d)/.exec(d.sourceTime||""),now=new Date();
+      if(m&&(+m[1]!==now.getDate()||+m[2]!==now.getMonth()+1)) delete $("execLink").dataset.live;
+      else $("execLink").dataset.live=Date.now();
+    };
+    if(document.activeElement!==$("cur")){
+      if(+$("cur").value!==d.indexValue){$("cur").value=d.indexValue;render();}
+      stamp();
+    }else delete $("execLink").dataset.live;
     $("live").textContent="מתעדכן כל 5 שניות. זמן הנתון: "+(d.sourceTime||"לא ידוע")+".";
   }catch(e){
     $("live").textContent="הרענון נכשל. מוצג הערך האחרון.";
