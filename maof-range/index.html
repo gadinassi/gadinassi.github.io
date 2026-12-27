@@ -4,244 +4,227 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>בדיקת טווח אסטרטגיות – מעו"ף ת"א 35</title>
-<meta name="claude:search" content="כלי בעברית לבדיקת טווח ואסטרטגיות אופציות על מדד ת״א 35 לפי פקיעות חודשיות היסטוריות. טוענים קובץ CSV ורואים מפת סיכון, טבלאות מרחק, אוכף, שוקת וקונדור.">
+<meta name="claude:search" content="כלי בעברית לבדיקת טווח וכלל כניסה לאופציות על מדד ת״א 35 לפי פקיעות חודשיות היסטוריות: המלצות, סיכוי לפי מחיר מימוש, גרף וטבלה.">
 <script src="config.js"></script>
 <script src="auth.js"></script>
 <style>
-:root{color-scheme:light;--bg:#f6f6f4;--card:#ffffff;--ink:#17171a;--ink2:#5c5c63;--line:#e3e3df;--s1:#2a78d6;--s2:#eb6834;--good:#0a7d32;--bad:#c22f2f;--warnbg:#fff4d6;--hi:rgba(208,59,59,.20);--mid:rgba(236,160,20,.20);--lo:rgba(30,150,70,.14)}
+:root{color-scheme:light;--bg:#f6f6f4;--card:#ffffff;--ink:#17171a;--ink2:#5c5c63;--line:#e3e3df;--s1:#2a78d6;--s2:#eb6834;--good:#0a7d32;--bad:#c22f2f;--warnbg:#fff4d6;--mid:rgba(236,160,20,.20);--lo:rgba(30,150,70,.14)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101011;--card:#191919;--ink:#f2f2f0;--ink2:#a9a9ae;--line:#303033;--s1:#3987e5;--s2:#d95926;--good:#4cc774;--bad:#ff7b7b;--warnbg:#3a3018}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#101011;--card:#191919;--ink:#f2f2f0;--ink2:#a9a9ae;--line:#303033;--s1:#3987e5;--s2:#d95926;--good:#4cc774;--bad:#ff7b7b;--warnbg:#3a3018}
 *{box-sizing:border-box}
+html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",Arial,sans-serif}
-main{max-width:1080px;margin:0 auto;padding:16px}
-h1{font-size:22px;margin:4px 0}
+main{max-width:980px;margin:0 auto;padding:0 12px 24px}
+h1{font-size:21px;margin:12px 0 2px}
 h2{font-size:17px;margin:0 0 10px}
-section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin:14px 0}
+h3{font-size:15px;margin:14px 0 6px}
+a{color:var(--s1)}
+nav{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:6px 0;margin-bottom:4px}
+nav a{flex:1 0 auto;text-align:center;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--card);text-decoration:none;font-size:14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0;scroll-margin-top:54px}
 .muted{color:var(--ink2);font-size:13px}
-.row{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
 label{display:flex;flex-direction:column;font-size:12px;color:var(--ink2);gap:3px}
-input,select,button,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+label.check{flex-direction:row;align-items:center;gap:6px;font-size:14px;color:var(--ink);cursor:pointer;min-height:32px}
+input,select,button,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 9px;max-width:100%}
 input[type=number]{width:120px}
+input[type=checkbox],input[type=radio]{width:18px;height:18px;margin:0}
 button{cursor:pointer}
 button:hover{border-color:var(--s1)}
+button:disabled{opacity:.5;cursor:default;border-color:var(--line)}
+button.primary:not(:disabled){background:var(--s1);border-color:var(--s1);color:#fff;font-weight:600}
 textarea{width:100%;min-height:90px;direction:ltr}
 .warn{background:var(--warnbg);border-radius:6px;padding:8px 10px;margin-top:8px;font-size:13px}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
 .tile{border:1px solid var(--line);border-radius:8px;padding:10px}
-.tile b{display:block;font-size:20px}
+.tile b{display:block;font-size:19px}
 .tile span{font-size:12px;color:var(--ink2)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:10px 0}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px}
+.card .strike{font-size:28px;font-weight:700;line-height:1.2}
+.card p{margin:6px 0;font-size:13px}
+.card .paper{display:flex;gap:6px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:6px;margin-top:6px;font-size:13px}
+.copy{font-size:12px;padding:3px 10px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:13px}
-th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:center;white-space:nowrap}
-th{color:var(--ink2);font-weight:600}
-td.hi{background:var(--hi)}td.mid{background:var(--mid)}td.lo{background:var(--lo)}
+th,td{border-bottom:1px solid var(--line);padding:6px 4px;text-align:center}
+th{color:var(--ink2);font-weight:600;font-size:12px}
+td.mid{background:var(--mid)}td.lo{background:var(--lo)}
 .num{direction:ltr;unicode-bidi:isolate}
+.good{color:var(--good)}.bad{color:var(--bad)}
+.hidden{display:none}
+[hidden]{display:none!important}
+/* גרסה ישנה של הסקריפט הציגה כאן הודעה קבועה שמכסה תוכן. */
+#maofSaved{display:none!important}
+.rsl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:8px 0}
+.rsl .item{position:relative}.rsl label{display:block;font-size:13px}.rsl input[type=range]{width:100%;padding:0;margin:6px 0}
+.rsl .helptext{position:absolute;z-index:5;top:100%;right:0;left:0}
+.rsl .help:hover+.helptext[hidden]{display:block!important}
+.savebar.dirty{position:sticky;bottom:0;z-index:10}
+.savebar{background:var(--card);border-top:1px solid var(--line);padding:8px 0;margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rtables{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.rtables>div{max-height:60vh;overflow:auto;min-width:0}
+.rtables th{position:sticky;top:0;background:var(--card);z-index:1}
+.rtables tr.rec td{border-block:2px solid var(--ink)}
+.rtables tr.only td{outline:2px solid var(--s1);outline-offset:-2px}
+.rtables tr.near td{opacity:.55}
+.rtables small{display:block;font-size:11px;color:var(--ink2)}
+.rtables label.pick{flex-direction:row;justify-content:center;align-items:center;gap:6px;font-size:13px;color:var(--ink);cursor:pointer;min-height:28px}
 .chart{position:relative;direction:ltr}
 .chart svg{width:100%;height:auto;display:block}
 .chart text{fill:var(--ink2);font-size:12px}
 .tip{position:absolute;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:6px 9px;font-size:12px;white-space:nowrap;display:none;direction:rtl;box-shadow:0 4px 14px rgba(0,0,0,.18);top:6px}
-.legend{display:flex;gap:18px;font-size:13px;margin-bottom:6px;flex-wrap:wrap}
-.legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-inline-end:6px}
-.good{color:var(--good)}.bad{color:var(--bad)}
-.hidden{display:none}
-.chead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.chead h2{margin:0}
-.facts{font-size:16px;margin:10px 0}
-.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-inline-end:6px}
-details#more>summary{cursor:pointer;font-weight:600;padding:8px 0}
-dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:16px;width:min(720px,94vw);max-height:90vh;overflow:auto}
-dialog::backdrop{background:rgba(0,0,0,.55)}
-.dhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.dhead h2{margin:0}
-.drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center}
+details{border-top:1px solid var(--line);padding:4px 0}
+summary{cursor:pointer;font-weight:600;padding:8px 0}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:14px;text-align:center}
 .drop.over{border-color:var(--s1)}
-#mainBar button{font-weight:600}
-.copy{font-size:12px;padding:1px 8px;margin-inline-start:6px;font-weight:400}
-.paper{display:block;margin-top:2px}
-#recPapers table{margin-top:8px}
-#recPapers td{font-size:15px}
-.lad{margin-top:8px}
-.lrow{display:grid;grid-template-columns:92px 1fr 52px;gap:8px;align-items:center;padding:2px 6px;border-bottom:1px solid var(--line)}
-.lad.cmp .lrow{grid-template-columns:92px 1fr 52px 62px}
-.lrow .k{font-weight:700;line-height:1.25}
-.lrow .k small{display:block;font-weight:400;font-size:11px;color:var(--ink2)}
-.lrow .track{position:relative;height:24px;border-radius:4px}
-.lrow .fill{position:absolute;inset-block:3px;inset-inline-start:0;border-radius:4px;min-width:4px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
-.lrow .tag{position:absolute;inset-inline-end:4px;top:2px;font-size:11px;font-weight:700;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:0 5px;white-space:nowrap}
-.lrow .p{text-align:center;font-weight:700}
-.lrow .q{text-align:center;font-size:12px;color:var(--ink2)}
-.lrow.rec{outline:2px solid var(--ink);outline-offset:-2px;border-radius:6px}
-.lhead{font-size:12px;color:var(--ink2);font-weight:600}
-.mark{padding:5px 8px;font-weight:700;text-align:center;border-block:2px solid var(--ink);margin:3px 0;font-size:14px}
-.mark.last{border-block:2px dashed #2a78d6;color:var(--s1)}
-.fld{display:grid;grid-template-columns:auto 1fr;gap:2px 4px;align-items:end;justify-content:start}
-.fld:has(>label.hidden){display:none}
-.fld>label.check{align-items:center}
-button.help{justify-self:start;border:0;background:none;padding:2px 6px;font-size:18px;line-height:1.3;cursor:pointer;color:#1f5fbf}
+.fld{display:grid;grid-template-columns:auto auto;gap:2px 4px;align-items:end;justify-content:start}
+button.help{justify-self:start;border:0;background:none;padding:2px 6px;font-size:18px;line-height:1.3;color:var(--s1)}
 .helptext{grid-column:1/-1;max-width:340px;font-size:13px;line-height:1.55;background:#eef4fd;color:#17171a;border:1px solid #b7cdf0;border-radius:8px;padding:8px 10px}
-.helptext[hidden]{display:none}
+.legs select,.legs input{width:100%}
+#dModel .row:first-of-type{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));align-items:end}
+#dModel .fld{grid-template-columns:minmax(0,1fr) auto}
+#dModel input,#dModel select{width:100%}
+@media (max-width:600px){
+  input,select,textarea{font-size:16px}
+  .legs thead{display:none}
+  .legs tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;border-bottom:1px solid var(--line);padding:8px 0}
+  .legs td{border:0;padding:0;text-align:start}
+  .legs td::before{content:attr(data-l);display:block;font-size:11px;color:var(--ink2)}
+}
 </style>
 <meta name="google-adsense-account" content="ca-pub-8028256336722063">
 </head>
 <body>
 <main>
-<h1>בדיקת טווח לאסטרטגיות מעו"ף – ת"א 35</h1>
-<div class="muted">הסתברויות היסטוריות לפי פקיעות חודשיות בלבד. אין כאן תחזית או ייעוץ השקעות.</div>
+<h1>בדיקת טווח – מעו"ף ת"א 35</h1>
+<div class="muted">סיכויים היסטוריים לפי פקיעות חודשיות. לא תחזית ולא ייעוץ השקעות.</div>
+<nav aria-label="ניווט בדף">
+  <a href="#recs">המלצות</a><a href="#rule">כלל כניסה</a><a href="#chart">גרף</a><a href="#ruleTable">טבלה</a><a href="#settings">הגדרות</a>
+</nav>
 
-<section id="mainBar">
-  <div class="row">
-    <button type="button" data-open="dlgHist">טעינת פקיעות היסטוריות</button>
-    <button type="button" data-open="dlgFut">טעינת פקיעות עתידיות</button>
-    <a href="stats.html">דף הנתונים: גרפים וטבלאות</a>
-  </div>
-  <div id="summary" class="muted" style="margin-top:8px"></div>
+<section id="recs">
+  <h2 id="recTitle">המלצות</h2>
+  <div id="noData" class="warn">עדיין לא נטענה היסטוריה. <a href="#settings" data-openfile="1">טען קובץ פקיעות בהגדרות</a>.</div>
+  <div id="facts"></div>
+  <div id="live" class="muted" aria-live="polite"></div>
+  <div class="cards" id="recCards"></div>
+  <details id="moreExp" class="needData"><summary>פקיעות נוספות</summary><div class="scroll" id="expTbl"></div><div class="muted" id="expNote"></div></details>
+  <a id="execLink" class="hidden" hidden aria-hidden="true"></a>
 </section>
-
-<dialog id="dlgHist" aria-labelledby="hHist">
-  <div class="dhead"><h2 id="hHist">פקיעות היסטוריות</h2><button type="button" data-close="1">סגור</button></div>
-  <ol class="muted">
-    <li>פתח את <a href="https://market.tase.co.il/he/market_data/derivatives/01/exercise_expiration/historical?yTo=2026&mFrom=1&yFrom=2005&mTo=12" target="_blank" rel="noopener">דף הפקיעות ההיסטוריות של הבורסה</a>.</li>
-    <li>הורד את הקובץ בלחיצה על <b>CSV</b> או <b>TSV</b>.</li>
-    <li>גרור את הקובץ לכאן, או הדבק את הטבלה.</li>
-  </ol>
-  <p class="muted">כדי לשמור לכל המכשירים, התחבר לפני בחירת הקובץ.</p>
-  <div class="gsi"></div>
-  <div class="drop" id="drop">גרור קובץ לכאן, או <input type="file" id="file" accept=".csv,.tsv,.txt"></div>
-  <details><summary>הדבקת טבלה</summary><textarea id="paste" placeholder="תאריך,סוג,מחיר קובע"></textarea><button type="button" id="pasteBtn">טען טקסט מודבק</button></details>
-  <div id="mapping" class="row hidden" style="margin-top:10px">
-    <label>עמודת תאריך<select id="cDate"></select></label>
-    <label>עמודת מחיר פקיעה<select id="cVal"></select></label>
-    <label>עמודת סוג (חודשי/שבועי)<select id="cType"></select></label>
-    <button type="button" id="clear">מחק נתונים שמורים</button>
-  </div>
-  <div id="status"></div>
-</dialog>
-
-<dialog id="dlgFut" aria-labelledby="hFut">
-  <div class="dhead"><h2 id="hFut">פקיעות עתידיות</h2><button type="button" data-close="1">סגור</button></div>
-  <ol class="muted">
-    <li>פתח את <a href="https://market.tase.co.il/he/market_data/derivatives/01/exercise_expiration/future" target="_blank" rel="noopener">דף הפקיעות העתידיות של הבורסה</a>.</li>
-    <li>הורד את הקובץ בלחיצה על <b>CSV</b> או <b>TSV</b>.</li>
-    <li>גרור את הקובץ לכאן, או הדבק את הטבלה. נלקחות פקיעות חודשיות בלבד.</li>
-  </ol>
-  <p class="muted">כדי לשמור לכל המכשירים, התחבר לפני בחירת הקובץ.</p>
-  <div class="gsi"></div>
-  <div class="drop" id="dropF">גרור קובץ לכאן, או <input type="file" id="fileF" accept=".csv,.tsv,.txt"></div>
-  <details><summary>הדבקת טבלה</summary><textarea id="pasteF" placeholder="תאריך,סוג מועד הפקיעה"></textarea><button type="button" id="pasteBtnF">טען טקסט מודבק</button></details>
-  <div id="statusF"></div>
-  <div class="scroll" id="futTbl"></div>
-  <button type="button" id="clearF" class="hidden">מחק נתונים שמורים</button>
-</dialog>
 
 <div id="app" class="hidden">
-<section>
-  <div class="chead"><h2>סיכון לפקיעה מעבר לנקודה</h2><button type="button" data-open="dlgSet">הגדרות</button></div>
-  <div class="facts" id="facts"></div>
-  <div id="live" class="muted" aria-live="polite"></div>
-  <div class="tiles" id="recOut"></div>
-  <div class="scroll" id="recPapers"></div>
-  <div class="muted" id="paperNote"></div>
-  <div style="margin-top:8px"><a id="execLink" class="hidden" target="_blank" rel="noopener">ביצוע לפי טווח</a> <span class="muted">(עובד רק במחשב שבו הדף המקומי פועל)</span></div>
-  <div class="row" style="margin-top:10px"><label>השוואה לפקיעה נוספת (עמודה)<select id="cmp"></select></label></div>
-  <div id="riskChart"></div>
-  <div class="scroll" id="zones"></div>
-  <div class="muted" id="model"></div>
-  <div id="hzWarn"></div>
-  <h3>סיכון והמלצה לפי פקיעות עתידיות</h3>
-  <div class="scroll" id="expTbl"></div>
-  <div class="muted" id="expNote"></div>
+<section id="rule">
+  <h2 id="ruleTitle">כלל כניסה</h2>
+  <div class="rsl" id="ruleSliders"></div>
+  <div class="row" role="group" aria-label="טווחי סיכון מותרים">
+    <span class="muted">טווחים מותרים:</span>
+    <label class="check"><input type="checkbox" id="r_band_low" data-band="band_low"> <span id="lbl_low">נמוך</span></label>
+    <label class="check"><input type="checkbox" id="r_band_mid" data-band="band_mid"> <span id="lbl_mid">בינוני-נמוך</span></label>
+  </div>
+  <div class="muted" id="ruleNote"></div>
+  <div id="rulePickedRow" class="row" style="margin-top:8px"><span id="rulePicked"></span><button type="button" id="ruleAll" hidden>בטל בחירה</button></div>
+  <div class="savebar">
+    <button type="button" id="ruleSave" class="primary" disabled>שמור</button>
+    <button type="button" id="ruleUndo" hidden>בטל שינויים</button>
+    <span id="ruleState" class="muted" aria-live="polite"></span>
+  </div>
 </section>
 
-<dialog id="dlgSet" aria-labelledby="hSet">
-  <div class="dhead"><h2 id="hSet">הגדרות</h2><button type="button" data-close="1">סגור</button></div>
-  <h3>נתונים</h3>
-  <div class="row">
-    <label>מדד נוכחי<input type="number" id="cur" step="0.01" value="4231.96"></label>
-    <label id="expWrap" class="hidden">פקיעה לבדיקה<select id="expiry"></select></label>
-    <label>ימי מסחר לפקיעה<input type="number" id="days" min="1" max="250" value="3"></label>
-    <label>היסטוריה משנת<select id="from"></select></label>
-    <label>אופק הבדיקה<select id="horizon"><option value="days">לפי הימים שנותרו</option><option value="month">חודש מלא</option></select></label>
-  </div>
-  <h3>טווח לקראת פקיעה</h3>
-  <div class="row">
-    <label>פעיל כשנותרו עד (ימי מסחר)<input type="number" id="rd" min="0" max="23" value="5"></label>
-    <label>טווח בנקודות לכל צד<input type="number" id="rp" min="0" step="10" value="100"></label>
-  </div>
-  <h3>המלצה</h3>
-  <div class="row">
-    <label>מתחילת הירוק לכיוון בינוני-נמוך (%)<input type="number" id="rec" min="0" max="100" step="5" value="20"></label>
-  </div>
-  <h3>ספי צבע (סיכוי באחוזים)</h3>
-  <div class="row">
-    <label>אדום – מ-<input type="number" id="t1" min="1" max="60" value="30"></label>
-    <label>צהוב – מ-<input type="number" id="t2" min="1" max="60" value="15"></label>
-    <label>צהוב בהיר – מ-<input type="number" id="t3" min="0" max="60" value="5"></label>
-    </div>
-  <h3>גרף</h3>
-  <div class="row">
-    <label>מרווח בין מחירי מימוש<select id="step"><option value="auto">אוטומטי: 10, ומעל 40 ימים 20</option><option value="10">10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option></select></label>
-    <label>משקל הפקיעה האחרונה, בחודש מלא (%)<input type="number" id="wl" min="0" max="100" step="5" value="30"></label>
-  </div>
-  <p class="muted">מתחת לסף הצהוב הבהיר האזור ירוק. ימי המסחר נספרים משני עד שישי, בלי חגים. ערך ברירת המחדל של המדד הוא סגירת 21/12/2026.</p>
-  <div class="gsi"></div>
-  <div class="row">
-    <button type="button" id="saveSet">שמור הגדרות</button>
-    <button type="button" id="reset">אפס לברירת המחדל</button>
-  </div>
-  <div id="statusSet" aria-live="polite"></div>
-</dialog>
-
-<details id="more"><summary>ניתוח מפורט: טבלאות, טווח, אסטרטגיה והיסטוריה</summary>
-<section><div class="tiles" id="tiles"></div></section>
-
-<section>
-  <h2>רמות סיכון לפי מרחק</h2>
-  <h3>מהמדד הנוכחי</h3><div class="scroll" id="tblCur"></div>
-  <h3>מהפקיעה האחרונה</h3><div class="scroll" id="tblLast"></div>
+<section id="chart">
+  <h2>סיכוי ורווח נדרש לפי מחיר מימוש</h2>
+  <div class="chart" id="ruleChart"></div>
 </section>
 
-<section>
-  <h2>בדיקת טווח חופשי</h2>
-  <div class="row">
-    <label>גבול תחתון<input type="number" id="low" step="10"></label>
-    <label>גבול עליון<input type="number" id="high" step="10"></label>
-  </div>
-  <div class="tiles" id="rangeOut" style="margin-top:10px"></div>
+<section id="ruleTable">
+  <h2>מימושים לכניסה</h2>
+  <label class="check"><input type="checkbox" id="ruleShowAll"> הצג את כל המימושים, גם אלה שאין בהם כניסה</label>
+  <div class="muted">סימון עיגול בוחר מרווח אחד. לוחצים "שמור" כדי להחיל.</div>
+  <div class="rtables"><div id="ruleCall"></div><div id="rulePut"></div></div>
 </section>
-
-<section>
-  <h2>בדיקת אסטרטגיה</h2>
-  <div class="row">
-    <label>אסטרטגיה<select id="preset">
-      <option value="shortStraddle">אוכף בכתיבה (Short Straddle)</option>
-      <option value="longStraddle">אוכף בקנייה (Long Straddle)</option>
-      <option value="shortStrangle">שוקת בכתיבה (Short Strangle)</option>
-      <option value="longStrangle">שוקת בקנייה (Long Strangle)</option>
-      <option value="condor">איירון קונדור</option>
-      <option value="ironFly">פרפר ברזל</option>
-      <option value="bull">מרווח עולה (Bull Call)</option>
-      <option value="bear">מרווח יורד (Bear Put)</option>
-    </select></label>
-    <label>מרחק כנפיים (נקודות)<input type="number" id="wing" value="100" step="10"></label>
-    <label>מכפיל (₪ לנקודה)<input type="number" id="mult" value="50"></label>
-    <button id="addLeg">הוסף רגל</button>
-  </div>
-  <div class="scroll"><table><thead><tr><th>פעולה</th><th>סוג</th><th>מחיר מימוש</th><th>פרמיה (₪ ליחידה)</th><th>כמות</th><th></th></tr></thead><tbody id="legs"></tbody></table></div>
-  <div class="muted">הזן את הפרמיות בפועל מהמסחר. בדוק את המכפיל מול הברוקר. החישוב לא כולל עמלות ובטחונות.</div>
-  <div id="premWarn"></div>
-  <div class="tiles" id="stratOut" style="margin-top:10px"></div>
-  <h3>רווח והפסד בפקיעה</h3>
-  <div class="chart" id="payChart"></div>
-</section>
-
-<section>
-  <h2>שינוי בין פקיעות חודשיות</h2>
-  <div class="chart" id="histChart"></div>
-  <details><summary>טבלת הנתונים</summary><div class="scroll" id="histTbl"></div></details>
-</section>
-</details>
 </div>
-<p class="muted"><a href="/privacy.html">מדיניות פרטיות</a> · האתר מציג פרסומות של Google AdSense. קובץ הנתונים שאתה טוען נשאר בדפדפן שלך.</p>
+
+<section id="settings">
+  <h2>הגדרות</h2>
+
+  <details id="dModel" class="needData"><summary>חישוב והמלצה</summary>
+    <div class="row">
+      <label>מדד נוכחי<input type="number" id="cur" step="0.01" value="4231.96"></label>
+      <label>היסטוריה משנת<select id="from"></select></label>
+      <label>מתחילת הירוק לכיוון המדד (%)<input type="number" id="rec" min="0" max="100" step="5" value="20"></label>
+      <label>אזור ירוק: סיכוי מתחת ל- (%)<input type="number" id="t3" min="1" max="60" value="5"></label>
+      <label>עיגול מחיר מימוש<select id="step"><option value="auto">אוטומטי</option><option value="10">10</option><option value="20">20</option><option value="50">50</option><option value="100">100</option></select></label>
+      <label>משקל הפקיעה האחרונה (%)<input type="number" id="wl" min="0" max="100" step="5" value="30"></label>
+      <label>טווח לקראת פקיעה: ימים<input type="number" id="rd" min="0" max="23" value="5"></label>
+      <label>טווח לקראת פקיעה: נקודות<input type="number" id="rp" min="0" step="10" value="100"></label>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button type="button" id="saveSet">שמור הגדרות</button>
+      <button type="button" id="reset">אפס לברירת המחדל</button>
+    </div>
+    <div id="statusSet" aria-live="polite"></div>
+  </details>
+
+  <details id="dFiles"><summary>קבצי פקיעות</summary>
+    <div id="summary" class="muted"></div>
+    <h3>פקיעות היסטוריות</h3>
+    <p class="muted">הורד CSV או TSV מ<a href="https://market.tase.co.il/he/market_data/derivatives/01/exercise_expiration/historical?yTo=2026&mFrom=1&yFrom=2005&mTo=12" target="_blank" rel="noopener">דף הפקיעות ההיסטוריות של הבורסה</a> ובחר אותו כאן.</p>
+    <div class="drop" id="drop"><input type="file" id="file" accept=".csv,.tsv,.txt" aria-label="קובץ פקיעות היסטוריות"></div>
+    <details><summary>הדבקת טבלה</summary><textarea id="paste" placeholder="תאריך,סוג,מחיר קובע"></textarea><button type="button" id="pasteBtn">טען טקסט מודבק</button></details>
+    <div id="mapping" class="row hidden" style="margin-top:10px">
+      <label>עמודת תאריך<select id="cDate"></select></label>
+      <label>עמודת מחיר פקיעה<select id="cVal"></select></label>
+      <label>עמודת סוג (חודשי/שבועי)<select id="cType"></select></label>
+      <button type="button" id="clear">מחק נתונים שמורים</button>
+    </div>
+    <div id="status"></div>
+    <h3>פקיעות עתידיות (לא חובה)</h3>
+    <p class="muted">בלי הקובץ התאריכים משוערים. הקובץ נמצא ב<a href="https://market.tase.co.il/he/market_data/derivatives/01/exercise_expiration/future" target="_blank" rel="noopener">דף הפקיעות העתידיות של הבורסה</a>.</p>
+    <div class="drop" id="dropF"><input type="file" id="fileF" accept=".csv,.tsv,.txt" aria-label="קובץ פקיעות עתידיות"></div>
+    <details><summary>הדבקת טבלה</summary><textarea id="pasteF" placeholder="תאריך,סוג מועד הפקיעה"></textarea><button type="button" id="pasteBtnF">טען טקסט מודבק</button></details>
+    <div id="statusF"></div>
+    <div class="scroll" id="futTbl"></div>
+    <button type="button" id="clearF" class="hidden">מחק נתונים שמורים</button>
+  </details>
+
+  <details id="dAccount"><summary>התחברות (לבעל האתר)</summary>
+    <p class="muted">נדרשת רק כדי לשמור קבצים והגדרות לכל המכשירים.</p>
+    <div class="gsi"></div>
+  </details>
+
+  <details id="dTools" class="needData"><summary>כלי עזר: בדיקת טווח ובדיקת אסטרטגיה</summary>
+    <h3>בדיקת טווח</h3>
+    <div class="row">
+      <label>גבול תחתון<input type="number" id="low" step="10"></label>
+      <label>גבול עליון<input type="number" id="high" step="10"></label>
+    </div>
+    <div class="tiles" id="rangeOut" style="margin-top:10px"></div>
+    <h3>בדיקת אסטרטגיה</h3>
+    <div class="row">
+      <label>אסטרטגיה<select id="preset">
+        <option value="bull">מרווח עולה (Bull Call)</option>
+        <option value="bear">מרווח יורד (Bear Put)</option>
+        <option value="shortStrangle">שוקת בכתיבה (Short Strangle)</option>
+        <option value="longStrangle">שוקת בקנייה (Long Strangle)</option>
+        <option value="shortStraddle">אוכף בכתיבה (Short Straddle)</option>
+        <option value="longStraddle">אוכף בקנייה (Long Straddle)</option>
+        <option value="condor">איירון קונדור</option>
+        <option value="ironFly">פרפר ברזל</option>
+      </select></label>
+      <label>מרחק כנפיים (נקודות)<input type="number" id="wing" value="100" step="10"></label>
+      <label>מכפיל (₪ לנקודה)<input type="number" id="mult" value="50" min="1"></label>
+      <button type="button" id="addLeg">הוסף רגל</button>
+    </div>
+    <table class="legs"><thead><tr><th>פעולה</th><th>סוג</th><th>מחיר מימוש</th><th>מחיר לחוזה (₪)</th><th>כמות</th><th></th></tr></thead><tbody id="legs"></tbody></table>
+    <div class="muted">המחיר הוא בשקלים לחוזה אחד, כפי שמופיע במסך המסחר, ולא בנקודות. בלי עמלות ובטחונות.</div>
+    <div id="premWarn"></div>
+    <div class="tiles" id="stratOut" style="margin-top:10px"></div>
+    <div class="chart" id="payChart"></div>
+  </details>
+
+  <p><a href="stats.html">דף הנתונים: היסטוריה, גרפים וטבלאות</a></p>
+</section>
+
+<p class="muted"><a href="privacy.html">מדיניות פרטיות</a></p>
 </main>
 
 <script>
@@ -336,7 +319,7 @@ function build(){
   out.forEach(x=>{const k=x.d.getUTCFullYear()+"-"+x.d.getUTCMonth();const p=byMonth.get(k);if(p&&Math.abs(p.v-x.v)>0.01)conflicts++;byMonth.set(k,x);});
   series=[...byMonth.values()];
   if(conflicts) warns.push("נמצאו "+conflicts+" חודשים עם יותר מערך אחד. נלקח הערך המאוחר. בדוק את בחירת העמודות.");
-  if(series.length<13){status("נמצאו רק "+series.length+" פקיעות חודשיות. נדרשות לפחות 13. בדוק את בחירת העמודות.");$("app").classList.add("hidden");summary();return false;}
+  if(series.length<13){status("נמצאו רק "+series.length+" פקיעות חודשיות. נדרשות לפחות 13. בדוק את בחירת העמודות.");$("app").classList.add("hidden");series=[];$("recCards").innerHTML=$("facts").innerHTML="";summary();return false;}
   let gaps=0,big=0;
   series.forEach((x,i)=>{
     x.r=null;if(!i)return;
@@ -387,9 +370,8 @@ function loadFuture(txt){
   future=[...map.values()];
   futStatus("נטענו "+future.length+" פקיעות חודשיות עתידיות.",warns);
   $("futTbl").innerHTML='<table><thead><tr><th>תאריך פקיעה</th><th>ימי מסחר (משוער)</th></tr></thead><tbody>'+future.map(d=>'<tr><td>'+dstr(d)+'</td><td>'+tradingDays(d)+'</td></tr>').join("")+'</tbody></table>';
-  $("expiry").innerHTML=future.map((d,i)=>'<option value="'+i+'">'+dstr(d)+'</option>').join("");
-  $("expWrap").classList.remove("hidden");$("clearF").classList.remove("hidden");
-  pickExpiry();
+  $("clearF").classList.remove("hidden");
+  summary();render();
   return true;
 }
 function defaultExpiry(){
@@ -400,11 +382,9 @@ function defaultExpiry(){
     if(d>t) return d;  // ביום הפקיעה כבר עוברים לפקיעה הבאה
   }
 }
-const chosenExpiry=()=>future[+$("expiry").value]||defaultExpiry();
-function setDays(){$("days").value=Math.max(tradingDays(chosenExpiry()),1);}
-const SET_IDS=["t1","t2","t3","step","wl","horizon","rd","rp","rec"];
+const SET_IDS=["t3","step","wl","rd","rp","rec"];
 // ההגדרות נשמרות בדפדפן בכל שינוי. כפתור "שמור הגדרות" שומר אותן גם בשרת.
-// בטעינה נבחרת הגרסה החדשה יותר. המדד וימי המסחר לא נשמרים כי הם משתנים כל יום.
+// בטעינה נבחרת הגרסה החדשה יותר. המדד לא נשמר כי הוא משתנה כל הזמן.
 let savedFrom=null;
 function collectSettings(){
   const o=Object.fromEntries(SET_IDS.map(i=>[i,$(i).value]));
@@ -450,21 +430,16 @@ async function saveAllSettings(){
 function resetSettings(){
   SET_IDS.forEach(i=>$(i).value=DEF[i]);
   $("cur").value=$("cur").defaultValue;
-  $("from").selectedIndex=0;$("expiry").selectedIndex=0;savedFrom=null;
-  setDays();
+  $("from").selectedIndex=0;savedFrom=null;
   saveSettings();
   if(series.length) applyPreset();
 }
-function pickExpiry(){
-  const d=future[+$("expiry").value];if(!d)return;
-  $("days").value=Math.max(tradingDays(d),1);
-  summary();render();
-}
 function summary(){
-  const h=series.length?"היסטוריה: "+series.length+" פקיעות חודשיות, עד "+dstr(lastExp().d)+".":"היסטוריה: לא נטענה. טען אותה כדי לראות את הניתוח.";
-  const d=future[+$("expiry").value];
-  const f=d?"פקיעה לבדיקה: "+dstr(d)+".":"פקיעות עתידיות: לא נטענו.";
-  $("summary").innerHTML=h+" "+f;
+  const h=series.length?"היסטוריה: "+series.length+" פקיעות חודשיות, עד "+dstr(lastExp().d)+".":"היסטוריה: לא נטענה.";
+  const f=future.length?"פקיעות עתידיות: "+future.length+".":"פקיעות עתידיות: לא נטענו, התאריכים משוערים.";
+  $("summary").textContent=h+" "+f;
+  $("noData").hidden=!!series.length;
+  document.querySelectorAll(".needData").forEach(e=>e.hidden=!series.length);
 }
 
 /* ---------- סטטיסטיקה ---------- */
@@ -474,11 +449,9 @@ function baseReturns(){
 }
 // התאמה לימים שנותרו: קירוב √זמן, לפי 21 ימי מסחר בחודש
 const returnsFor=days=>{const k=Math.sqrt(Math.max(days,1)/21);return baseReturns().map(v=>v*k);};
-const returns=()=>$("horizon").value==="days"?returnsFor(+$("days").value||1):baseReturns();
 
 /* ---------- המלצה ופקיעות עתידיות ---------- */
 const strikeStep=days=>$("step").value==="auto"?(days<=40?10:20):+$("step").value;
-const mainDays=()=>$("horizon").value==="days"?Math.max(+$("days").value||1,1):21;
 // הסיכוי לפקוע מעבר לנקודה, לפי סדר החשיבות: מדד נוכחי, ימים לפקיעה, פקיעה אחרונה.
 // הפקיעה האחרונה רלוונטית רק לפקיעה הקרובה, ומשקלה קטן ככל שהפקיעה מתקרבת.
 function model(days){
@@ -493,7 +466,7 @@ function model(days){
 }
 // מחיר המימוש הראשון באזור הירוק
 function greenStart(m,sign){
-  const c=cur(),t=limits()[2];
+  const c=cur(),t=(+$("t3").value||0)/100;
   let k=(sign>0?Math.ceil(c/m.step):Math.floor(c/m.step))*m.step;
   for(let i=0;i<600&&k>0;i++,k+=sign*m.step) if(m.prob(k)<t) return k;
   return null;
@@ -519,83 +492,46 @@ function expiryList(){
   }
   return list;
 }
-function fillCompare(){
-  const list=expiryList(),sel=$("cmp"),key=list.map(dstr).join();
-  if(sel.dataset.key===key) return;
-  sel.dataset.key=key;
-  sel.innerHTML='<option value="-1">ללא</option>'+list.map((d,i)=>'<option value="'+i+'">'+dstr(d)+'</option>').join("");
-  sel.value="-1";
-}
-// קישור לדף הביצוע המקומי. מעביר רק את הטווחים לפי חודש פקיעה.
-let mainRange=null;
+// הפקיעה החודשית הקרובה: אותה אחת להמלצות, לכלל, לגרף, לטבלה ולפאנל.
+const nextExpiry=()=>expiryList().find(d=>d>todayUTC());
+const daysTo=e=>Math.max(tradingDays(e),1);
 const monthKey=e=>e.toISOString().slice(0,7);
-function execLink(ranges){
-  if(mainRange) ranges.set(mainRange.month,mainRange.rec);
-  const parts=[...ranges].filter(([,r])=>r[0]&&r[1]).map(([m,r])=>m+":"+r[0].level+":"+r[1].level);
-  $("execLink").classList.toggle("hidden",!parts.length);
-  $("execLink").href="http://127.0.0.1:8765/?r="+parts.join(",")+(mainRange?"&sel="+mainRange.month:"");
-}
-function expiryTable(){
-  const c=cur(),ranges=new Map();
-  const rows=expiryList().map(e=>{
-    const n=Math.max(tradingDays(e),1),m=model(n),[lo,hi]=recommend(m);
-    ranges.set(monthKey(e),[lo,hi]);
-    const cell=(x,cp)=>x?num(fmt(x.level)+" ("+sgn(x.d,1)+")")+" · "+pct(x.p)+paperLines(cp,e,x.level):"–";
-    const inside=lo&&hi?pct(Math.max(0,1-m.prob(lo.level)-m.prob(hi.level))):"–";
-    return "<tr><td>"+dstr(e)+"</td><td>"+n+"</td><td>"+(hi?fmt(hi.start):"–")+"</td><td>"+(lo?fmt(lo.start):"–")+"</td><td>"+cell(hi,"C")+"</td><td>"+cell(lo,"P")+"</td><td>"+inside+"</td></tr>";
-  });
-  $("expTbl").innerHTML='<table><thead><tr><th>פקיעה</th><th>ימי מסחר</th><th>ירוק מעל</th><th>ירוק מתחת ל-</th><th>המלצה עליונה · סיכוי</th><th>המלצה תחתונה · סיכוי</th><th>סיכוי לפקוע ביניהן</th></tr></thead><tbody>'+rows.join("")+"</tbody></table>";
-  execLink(ranges);
-  $("expNote").textContent=future.length?"התאריכים מקובץ הפקיעות העתידיות.":"לא נטען קובץ פקיעות עתידיות: התאריכים משוערים לפי יום שישי האחרון בכל חודש.";
-}
 const share=(r,f)=>r.length?r.filter(f).length/r.length:0;
 const cur=()=>+$("cur").value||0;
 const lastExp=()=>series[series.length-1];
+const DEF={t3:5,step:"auto",wl:30,rd:5,rp:100,rec:20};
 
+// טבלת הפקיעות, ונתוני ההמלצות שהסקריפט של maof-exec קורא מהאלמנט המוסתר execLink.
+function expiryTable(){
+  const parts=[];
+  const rows=expiryList().map(e=>{
+    const m=model(daysTo(e)),[lo,hi]=recommend(m);
+    if(lo&&hi) parts.push(monthKey(e)+":"+lo.level+":"+hi.level);
+    const cell=x=>x?num(fmt(x.level))+"<br><span class=\"muted\">"+pct(x.p)+"</span>":"–";
+    return "<tr><td>"+dstr(e)+"<br><span class=\"muted\">"+daysTo(e)+" ימי מסחר</span></td><td>"+cell(hi)+"</td><td>"+cell(lo)+"</td><td>"+(lo&&hi?pct(Math.max(0,1-m.prob(lo.level)-m.prob(hi.level))):"–")+"</td></tr>";
+  });
+  $("expTbl").innerHTML='<table><thead><tr><th>פקיעה</th><th>CALL מומלץ</th><th>PUT מומלץ</th><th>סיכוי לפקוע ביניהם</th></tr></thead><tbody>'+rows.join("")+"</tbody></table>";
+  $("execLink").classList.toggle("hidden",!parts.length);
+  $("execLink").setAttribute("href","?r="+parts.join(","));
+  $("expNote").textContent=future.length?"התאריכים מקובץ הפקיעות העתידיות.":"התאריכים משוערים: יום שישי האחרון בכל חודש.";
+}
+function facts(){
+  const c=cur(),L=lastExp(),e=nextExpiry(),m=model(daysTo(e)),pts=Math.abs(+$("rp").value)||0;
+  $("recTitle").textContent="המלצות – פקיעה "+dstr(e);
+  $("facts").innerHTML="מדד <b>"+num(fmt(c,2))+"</b> · <b>"+m.days+"</b> ימי מסחר לפקיעה · פקיעה אחרונה "+num(fmt(L.v,2))+" ("+num(sgn(c/L.v-1,1))+" מאז)"+
+    (pts>0&&m.days<=+$("rd").value?"<br>סיכוי לפקוע בטווח "+num(fmt(c-pts)+" – "+fmt(c+pts))+": <b>"+pct(Math.max(0,1-m.prob(c-pts)-m.prob(c+pts)))+"</b>":"")+
+    (m.days<=5?'<div class="warn">נותרו ימים בודדים: המודל עלול להקטין את הסיכון לתנועה חדה או לפער בפתיחה.</div>':"");
+}
 function render(){
   if(!series.length||cur()<=0) return;
-  fillCompare();
-  W=Math.max(320,$("riskChart").clientWidth||1000);
-  const r=returns();
-  if(r.length<2){$("hzWarn").innerHTML='<div class="warn">אין מספיק נתונים מהשנה שנבחרה.</div>';return;}
-  $("hzWarn").innerHTML=$("horizon").value==="days"&&+$("days").value<=5
-    ?'<div class="warn">נותרו ימים בודדים: הקירוב עלול להקטין את הסיכון לתנועה חדה או לפער בפתיחה ביום הפקיעה.</div>':"";
-  const L=lastExp(),mean=r.reduce((a,b)=>a+b,0)/r.length;
-  const sd=Math.sqrt(r.reduce((a,b)=>a+(b-mean)**2,0)/(r.length-1));
-  const tiles=[
-    [fmt(L.v,2),"פקיעה אחרונה "+dstr(L.d)],
-    [fmt(cur(),2),"מדד נוכחי"],
-    [num(sgn(cur()/L.v-1)),"תזוזה מאז הפקיעה"],
-    [pct(sd),"סטיית תקן באופק"],
-    [num(sgn(Math.min(...r))),"הירידה הגדולה ביותר"],
-    [num(sgn(Math.max(...r))),"העלייה הגדולה ביותר"],
-    [r.length,"מספר תקופות במדגם"]];
-  $("tiles").innerHTML=tiles.map(t=>'<div class="tile"><b>'+t[0]+'</b><span>'+t[1]+'</span></div>').join("");
-  riskChart();
+  W=Math.max(300,$("payChart").clientWidth||$("settings").clientWidth-30||900);
+  const r=returnsFor(daysTo(nextExpiry()));
+  if(r.length<2){$("facts").innerHTML='<div class="warn">אין מספיק נתונים מהשנה שנבחרה.</div>';$("recCards").innerHTML="";return;}
+  facts();
   expiryTable();
   window.ruleRender?.();
-  distTable("tblCur",cur(),r);
-  distTable("tblLast",L.v,r);
   rangeCheck(r);
   strategy(r);
-  history();
-}
-const LEVELS=[
-  {name:"גבוה",color:"#e5484d"},
-  {name:"בינוני-גבוה",color:"#f5b800"},
-  {name:"בינוני-נמוך",color:"#fff09a"},
-  {name:"נמוך",color:"#46a758"}];
-const DEF={t1:30,t2:15,t3:5,step:"auto",wl:30,horizon:"days",rd:5,rp:100,rec:20};
-function limits(){return [$("t1").value,$("t2").value,$("t3").value].map(v=>(+v||0)/100).sort((a,b)=>b-a);}
-function level(p){const t=limits();return p>=t[0]?0:p>=t[1]?1:p>=t[2]?2:3;}
-function cls(p){return ["hi","mid","mid","lo"][level(p)];}
-function distTable(id,base,r){
-  let h='<table><thead><tr><th>מרחק</th><th>רמה עליונה</th><th>סיכון עלייה</th><th>רמה תחתונה</th><th>סיכון ירידה</th><th>מחוץ לטווח</th><th>בתוך הטווח</th></tr></thead><tbody>';
-  [1,2,3,4,5,6,7,8,10,12,15].forEach(d=>{
-    const x=d/100,dn=share(r,v=>v<=-x),up=share(r,v=>v>=x);
-    h+='<tr><td>±'+d+'%</td><td>'+fmt(base*(1+x))+'</td><td class="'+cls(up)+'">'+pct(up)+'</td><td>'+fmt(base*(1-x))+'</td><td class="'+cls(dn)+'">'+pct(dn)+'</td><td class="'+cls(dn+up)+'">'+pct(dn+up)+'</td><td>'+pct(1-dn-up)+'</td></tr>';
-  });
-  $(id).innerHTML=h+'</tbody></table>';
 }
 
 /* ---------- גרפים (SVG) ---------- */
@@ -619,105 +555,27 @@ function mount(id,svg,onMove){
   };
   s.onpointerleave=()=>{tip.style.display="none";cross.setAttribute("visibility","hidden");};
 }
-function riskChart(){
-  const c=cur(),L=lastExp(),l=L.v,m=model(mainDays()),rec=recommend(m);
-  const ci=+$("cmp").value,cmpDate=ci>=0?expiryList()[ci]:null;
-  const cm=cmpDate?model(Math.max(tradingDays(cmpDate),1)):null;
-  const pts100=Math.abs(+$("rp").value)||0;
-  const near=$("horizon").value==="days"&&m.days<=+$("rd").value&&pts100>0;
-
-  // מחירי המימוש שמוצגים: כפולות של המרווח הנסחר. אם הטווח רחב, מדלגים.
-  const span=Math.max(...[-1,1].map(sign=>{const g=greenStart(m,sign);return g===null?15*m.step:Math.abs(g-c);}),near?pts100:0);
-  const gap=m.step*([1,2,5,10,20].find(x=>span/(m.step*x)<=13)||50);
-  const n=Math.ceil(span/gap)+2,set=new Set();
-  for(let i=0;i<n;i++){set.add(Math.ceil(c/gap)*gap+i*gap);set.add(Math.floor(c/gap)*gap-i*gap);}
-  rec.forEach(x=>{if(x)set.add(x.level);});
-  const edge=near?[Math.ceil((c+pts100)/m.step)*m.step,Math.floor((c-pts100)/m.step)*m.step]:[];
-  edge.forEach(k=>set.add(k));
-  const strikes=[...set].filter(k=>k>0).sort((a,b)=>b-a);
-  const scale=Math.max(0.5,...strikes.map(m.prob));
-
-  const row=k=>{
-    const p=m.prob(k),lv=LEVELS[level(p)],up=k>=c;
-    const isRec=rec.some(x=>x&&x.level===k);
-    const tag=isRec?"המלצה":edge.includes(k)?"טווח "+fmt(pts100)+" נק'":"";
-    return '<div class="lrow'+(isRec?" rec":"")+'" data-k="'+k+'" title="סיכוי לפקוע '+(up?"מעל ":"מתחת ל-")+fmt(k)+": "+pct(p)+" ("+lv.name+')">'+
-      '<div class="k">'+num(fmt(k))+'<small>'+num((up?"+":"")+fmt(k-c))+" נק' · "+num(sgn(Math.abs(k/c-1)<0.0005?0:k/c-1,1))+'</small></div>'+
-      '<div class="track" style="background:'+lv.color+'26"><div class="fill" style="width:'+Math.min(100,p/scale*100).toFixed(1)+'%;background:'+lv.color+'"></div>'+(tag?'<span class="tag">'+tag+'</span>':"")+'</div>'+
-      '<div class="p">'+pct(p)+'</div>'+(cm?'<div class="q">'+pct(cm.prob(k))+'</div>':"")+'</div>';
-  };
-  const marks=[
-    [c,'<div class="mark">מדד נוכחי '+num(fmt(c,2))+" · "+($("horizon").value==="days"?m.days+" ימי מסחר לפקיעה":"אופק חודש מלא")+'</div>'],
-    [l,'<div class="mark last">פקיעה אחרונה '+num(fmt(l,2))+" ("+dstr(L.d)+")</div>"]];
-  const items=[...strikes.map(k=>[k,row(k)]),...marks.filter(x=>x[0]===c||(l<=strikes[0]&&l>=strikes[strikes.length-1]))].sort((a,b)=>b[0]-a[0]);
-  let out=items.map(x=>x[1]).join("");
-  const away="פקיעה אחרונה "+num(fmt(l,2))+" ("+num(sgn(l/c-1,1))+" מהמדד), מחוץ לגרף";
-  if(l>strikes[0]) out='<div class="mark last">'+away+' · למעלה</div>'+out;
-  if(l<strikes[strikes.length-1]) out+='<div class="mark last">'+away+' · למטה</div>';
-  $("riskChart").innerHTML='<div class="lad'+(cm?" cmp":"")+'"><div class="lrow lhead"><div>מחיר מימוש</div><div>מעל המדד: סיכוי לפקוע מעל · מתחתיו: לפקוע מתחת</div><div class="p">סיכוי</div>'+(cm?'<div class="q">'+dstr(cmpDate)+'</div>':"")+'</div>'+out+'</div>';
-  $("model").innerHTML="שקלול: <b>"+pct(1-m.w,0)+"</b> לפי המדד הנוכחי והימים לפקיעה, <b>"+pct(m.w,0)+"</b> לפי הפקיעה האחרונה. מחירי מימוש במרווח "+m.step+" נק'"+(gap>m.step?", ומוצג כל "+fmt(gap)+" נק'":"")+". זה מודל עזר על בסיס היסטוריה, לא תחזית.";
-
-  const t=limits().map(v=>Math.round(v*100));
-  const rng=[t[0]+"% ומעלה",t[1]+"%–"+t[0]+"%",t[2]+"%–"+t[1]+"%","מתחת ל-"+t[2]+"%"];
-  const side=(k,sign)=>{
-    const z=[];
-    let x=(sign>0?Math.ceil(c/m.step):Math.floor(c/m.step))*m.step;
-    for(let i=0;i<600&&x>0;i++,x+=sign*m.step){
-      const lv=level(m.prob(x));
-      if(lv===k) z.push(x); else if(lv>k) break;
-    }
-    if(!z.length) return "–";
-    if(k===3) return (sign<0?"מתחת ל-":"מעל ")+num(fmt(z[0]));
-    return num(fmt(z[0]))+(z.length>1?" עד "+num(fmt(z[z.length-1])):"");
-  };
-  $("zones").innerHTML='<table><thead><tr><th>רמת סיכון</th><th>סיכוי</th><th>בעלייה</th><th>בירידה</th></tr></thead><tbody>'+
-    LEVELS.map((v,k)=>'<tr><td><span class="sw" style="background:'+v.color+'"></span>'+v.name+'</td><td>'+rng[k]+'</td><td>'+side(k,1)+'</td><td>'+side(k,-1)+'</td></tr>').join("")+'</tbody></table>';
-  $("recOut").innerHTML=[["המלצה בעלייה",rec[1],"מעל"],["המלצה בירידה",rec[0],"מתחת"]].map(([name,x,w])=>
-    '<div class="tile"><b>'+(x?fmt(x.level):"–")+'</b><span>'+name+(x?": "+num(sgn(x.d,1))+" מהמדד, "+num(fmt(Math.abs(x.level-c)))+" נק' · סיכוי לפקוע "+w+": "+pct(x.p):": אין אזור ירוק בספים שנבחרו")+'</span></div>').join("");
-  const e=chosenExpiry();
-  recPapers(rec,e);
-  mainRange={month:monthKey(e),rec};
-  $("facts").innerHTML="מדד נוכחי <b>"+fmt(c,2)+"</b> · "+
-    ($("horizon").value==="days"?"<b>"+m.days+"</b> ימי מסחר לפקיעה ("+dstr(e)+")":"אופק: חודש מלא")+
-    " · פקיעה אחרונה <b>"+fmt(l,2)+"</b> ("+dstr(L.d)+", "+num(sgn(c/l-1))+" מאז)"+
-    (near?"<br>טווח ±"+fmt(pts100)+" נק' ("+num(fmt(c-pts100)+" – "+fmt(c+pts100))+"): לפקוע בתוכו <b>"+pct(Math.max(0,1-m.prob(c-pts100)-m.prob(c+pts100)))+"</b>":"");
-}
 /* ---------- ניירות: שם ומספר ---------- */
-let papers=null,papersState="loading";
+let papers=null;
 // שם הנייר כפי שהוא מוקלד במסחר, למשל P003610M612-35ת
 const seriesCode=e=>String(e.getUTCFullYear()%10)+String(e.getUTCMonth()+1).padStart(2,"0");
 const paperName=(cp,e,strike)=>cp+String(strike).padStart(6,"0")+"M"+seriesCode(e)+"-35ת";
 const paperNumber=(cp,e,strike)=>papers?.[cp+seriesCode(e)+":"+strike]||null;
 const copyBtn=(value,label)=>'<button type="button" class="copy" data-copy="'+value+'" aria-label="העתק '+label+'">העתק</button>';
-const nameHtml=name=>'<bdi dir="rtl">'+name+'</bdi>'+copyBtn(name,"שם נייר");
-const numberHtml=n=>n?num(n)+copyBtn(n,"מספר נייר"):"–";
-function paperLines(cp,e,strike){
-  const n=paperNumber(cp,e,strike);
-  return '<span class="paper">'+nameHtml(paperName(cp,e,strike))+'</span><span class="paper">'+numberHtml(n)+'</span>';
-}
-function recPapers(rec,e){
-  const rows=[["בעלייה","Call","C",rec[1]],["בירידה","Put","P",rec[0]]].filter(x=>x[3]).map(([side,type,cp,x])=>
-    ({side,type,strike:x.level,name:paperName(cp,e,x.level),n:paperNumber(cp,e,x.level)}));
-  if(!rows.length){$("recPapers").innerHTML="";$("paperNote").textContent="";return;}
-  const all=rows.map(x=>(x.n||"")+"\t"+x.name).join("\n");
-  $("recPapers").innerHTML='<table><thead><tr><th>המלצה</th><th>מספר נייר</th><th>שם נייר</th></tr></thead><tbody>'+
-    rows.map(x=>'<tr><td>'+x.side+' · '+x.type+' '+fmt(x.strike)+'</td><td>'+numberHtml(x.n)+'</td><td>'+nameHtml(x.name)+'</td></tr>').join("")+
-    '</tbody></table><button type="button" class="copy" data-copy="'+all+'">העתק את שני הניירות</button>';
-  const why={loading:"טוען מספרי ניירות…",old:"כדי לקבל מספרי ניירות צריך לעדכן את קוד ה-Worker.",error:"לא ניתן לטעון כרגע מספרי ניירות."}[papersState];
-  $("paperNote").textContent="סדרה חודשית לפקיעה "+dstr(e)+". "+(why||(rows.some(x=>!x.n)?"נייר ללא מספר לא נמצא ברשימת גלובס.":""));
+// שורות הנייר בכרטיס ההמלצה. מספר שלא נמצא פשוט לא מוצג.
+function paperRows(cp,e,strike){
+  const name=paperName(cp,e,strike),n=paperNumber(cp,e,strike);
+  return '<div class="paper"><span>שם נייר: <bdi dir="rtl">'+name+'</bdi></span>'+copyBtn(name,"שם נייר")+'</div>'+
+    (n?'<div class="paper"><span>מספר נייר: '+num(n)+'</span>'+copyBtn(n,"מספר נייר")+'</div>':"");
 }
 async function loadPapers(){
   const url=window.MAOF_WORKER_URL;
   if(!url) return;
   try{
     const res=await fetch(url+"/papers",{cache:"no-store",signal:AbortSignal.timeout(8000)});
-    if(res.status===404) papersState="old";
-    else{
-      const d=await res.json();
-      if(!res.ok||!d.papers) throw new Error("bad response");
-      papers=d.papers;papersState="ok";
-    }
-  }catch(e){if(!papers) papersState="error";}
+    const d=await res.json();
+    if(res.ok&&d.papers) papers=d.papers;
+  }catch(e){}
   render();
 }
 async function copyText(value){
@@ -737,19 +595,14 @@ document.addEventListener("click",async e=>{
 
 /* ---------- הסבר לכל הגדרה ---------- */
 const HELP={
-  "cur": "רמת מדד ת\"א 35 שממנה נמדדים המרחקים והסיכויים. שינוי מזיז את כל הגרף, את רמות ההמלצה ואת הקישור לדף הביצוע. שים לב: הרענון החי דורס ערך ידני תוך כ-5 שניות אחרי שיוצאים מהשדה. הערך לא נשמר עם ההגדרות.",
-  "expiry": "הפקיעה העתידית שמנתחים (מופיע אחרי טעינת פקיעות עתידיות). בחירה מעדכנת את ימי המסחר לפקיעה, ולכן את רוחב הטווח, את ההמלצות ואת שם הנייר.",
-  "days": "כמה ימי מסחר נותרו. פחות ימים: תנודה צפויה קטנה יותר, הצבעים וההמלצות מתקרבים למדד. יותר ימים: הטווח מתרחב. ההתאמה היא קירוב לפי שורש הזמן (21 ימים בחודש), והיא עלולה להקטין את הסיכון בימים האחרונים. משפיע רק כשאופק הבדיקה הוא \"לפי הימים שנותרו\". לא נשמר עם ההגדרות.",
+  "cur": "רמת מדד ת\"א 35 שממנה נמדדים המרחקים והסיכויים. שינוי מזיז את הגרף, את ההמלצות ואת מה שעובר לפאנל. שים לב: הרענון החי דורס ערך ידני תוך כ-5 שניות אחרי שיוצאים מהשדה. הערך לא נשמר עם ההגדרות.",
   "from": "מאיזו שנה לקחת פקיעות היסטוריות. משנה את כל אחוזי הסיכוי. טווח קצר משקף את השוק האחרון אבל נשען על מעט מקרים, ועלול לא לכלול משברים. טווח ארוך יציב יותר.",
-  "horizon": "\"לפי הימים שנותרו\" מכווץ את התנודה החודשית לפי ימי המסחר. \"חודש מלא\" מתעלם מהימים ומציג תנודה של חודש שלם, כלומר טווח רחב יותר. במצב חודש מלא לא מוצג הטווח לקראת פקיעה.",
-  "rd": "מתי להפעיל את סימון הטווח בנקודות. למשל 5: הסימון מופיע כשנותרו 5 ימי מסחר או פחות. 0 מבטל אותו בפועל. לא משנה את האחוזים או את ההמלצות.",
-  "rp": "רוחב הטווח בנקודות לכל צד מהמדד, למשל 100. משנה אילו מחירי מימוש מסומנים ואת הסיכוי לפקוע בתוך הטווח. 0 מבטל. לא משנה את ההמלצות.",
-  "rec": "כמה להתקרב למדד מתחילת האזור הירוק, באחוז מהמרחק. 0: ההמלצה בדיוק בתחילת הירוק (רחוקה וזהירה יותר). 20: מקרבים בחמישית מהמרחק, אל הבינוני-נמוך. ערך גבוה: קרוב למדד, סיכוי גבוה יותר לפקוע מעבר לרמה. משנה את רמות ההמלצה, את הניירות ואת הטווח שעובר לדף הביצוע.",
-  "t1": "מסיכוי כזה ומעלה מחיר המימוש נצבע אדום (סיכון גבוה). העלאה מקטינה את האזור האדום. משפיע על צבעים וטבלאות, לא על האחוזים עצמם.",
-  "t2": "מסיכוי כזה ועד סף האדום: צהוב כהה (בינוני-גבוה). העלאה מעבירה מחירי מימוש לצהוב הבהיר, הורדה מרחיבה את הצהוב הכהה. לא משנה את ההמלצות.",
-  "t3": "מסיכוי כזה ועד סף הצהוב: צהוב בהיר, ומתחתיו ירוק. זה הסף החשוב ביותר: הורדה מרחיקה את תחילת הירוק ולכן גם את ההמלצות. העלאה מקרבת אותן למדד ומגדילה את הסיכון.",
+  "rd": "כשנותרו עד כך ימי מסחר, מוצג ליד ההמלצות הסיכוי לפקוע בתוך הטווח. 0 מבטל.",
+  "rp": "רוחב הטווח בנקודות לכל צד מהמדד. לא משנה את ההמלצות.",
+  "rec": "כמה להתקרב למדד מתחילת האזור הירוק, באחוז מהמרחק. 0: ההמלצה בדיוק בתחילת הירוק (רחוקה וזהירה יותר). 20: מקרבים בחמישית מהמרחק, אל הבינוני-נמוך. ערך גבוה: קרוב למדד, סיכוי גבוה יותר לפקוע מעבר לרמה. משנה את ההמלצות, את הניירות ואת מה שעובר לפאנל.",
+  "t3": "מתחת לסיכוי הזה מחיר המימוש נחשב ירוק. הורדה מרחיקה את ההמלצות מהמדד, העלאה מקרבת אותן ומגדילה את הסיכון.",
   "step": "המרווח בין מחירי המימוש שלפיהם מעגלים ומציגים. אוטומטי: 10 נק', ומעל 40 ימי מסחר 20 נק'. משפיע על עיגול ההמלצות ועל שמות הניירות. מרווח שלא נסחר בפועל עלול להציע נייר שלא קיים.",
-  "wl": "כמה משקל לתת למרחק מהפקיעה האחרונה, לצד המדד הנוכחי. 0: רק המדד והימים. ערך גבוה: הטווח מושפע יותר מהמקום שבו פקעה הפקיעה הקודמת, ולכן נעשה לא סימטרי. המשקל קטן ככל שהפקיעה מתקרבת, ולא חל מעל 23 ימים או כשהפקיעה האחרונה בת יותר מ-45 יום."
+  "wl": "כמה משקל לתת למרחק מהפקיעה האחרונה, לצד המדד הנוכחי. 0: רק המדד. המשקל קטן ככל שהפקיעה מתקרבת, ולא חל מעל 23 ימים או כשהפקיעה האחרונה בת יותר מ-45 יום."
 };
 function addHelp(root){
   Object.entries(HELP).forEach(([key,text])=>{
@@ -768,32 +621,13 @@ function addHelp(root){
     };
   });
 }
-addHelp($("dlgSet"));
-
-function history(){
-  const from=+$("from").value,d=series.filter(x=>x.r!==null&&x.d.getUTCFullYear()>=from);
-  const m=Math.max(0.05,...d.map(x=>Math.abs(x.r)));
-  const sy=v=>M.t+(m-v)/(2*m)*(H-M.t-M.b),step=(W-M.l-M.r)/d.length;
-  let s="";
-  [-m,-m/2,0,m/2,m].forEach(v=>s+=line(M.l,sy(v),W-M.r,sy(v),"var(--line)")+text(M.l-8,sy(v)+4,(v*100).toFixed(0)+"%","end"));
-  let prevY=0,lastX=-99;
-  d.forEach((x,i)=>{
-    const px=M.l+i*step,y=x.d.getUTCFullYear();
-    s+='<rect x="'+px.toFixed(1)+'" y="'+Math.min(sy(0),sy(x.r)).toFixed(1)+'" width="'+Math.max(step-1,1).toFixed(1)+'" height="'+Math.abs(sy(x.r)-sy(0)).toFixed(1)+'" fill="var(--s1)"/>';
-    if(y!==prevY){if(px-lastX>40&&px<W-M.r-20){s+=text(px,H-M.b+18,y,"start");lastX=px;}prevY=y;}
-  });
-  mount("histChart",s,vx=>{
-    const x=d[Math.min(d.length-1,Math.max(0,Math.floor((vx-M.l)/step)))];
-    return dstr(x.d)+"<br>פקיעה "+fmt(x.v,2)+"<br>שינוי "+num(sgn(x.r));
-  });
-  $("histTbl").innerHTML='<table><thead><tr><th>תאריך</th><th>מחיר פקיעה</th><th>שינוי</th></tr></thead><tbody>'+
-    series.slice().reverse().map(x=>'<tr><td>'+dstr(x.d)+'</td><td>'+fmt(x.v,2)+'</td><td>'+(x.r===null?"–":num(sgn(x.r)))+'</td></tr>').join("")+'</tbody></table>';
-}
+addHelp($("dModel"));
 
 /* ---------- טווח חופשי ---------- */
 function rangeCheck(r){
   const lo=+$("low").value,hi=+$("high").value;
-  if(!lo||!hi||lo>=hi){$("rangeOut").innerHTML='<div class="muted">הזן גבול תחתון וגבול עליון.</div>';return;}
+  if(!lo||!hi){$("rangeOut").innerHTML='<div class="muted">הזן גבול תחתון וגבול עליון.</div>';return;}
+  if(lo>=hi){$("rangeOut").innerHTML='<div class="warn" role="alert">הגבול התחתון חייב להיות נמוך מהגבול העליון.</div>';return;}
   const out=[["מהמדד הנוכחי",cur()],["מהפקיעה האחרונה",lastExp().v]].map(([n,b])=>{
     const inside=share(r,v=>{const s=b*(1+v);return s>=lo&&s<=hi;});
     const dn=share(r,v=>b*(1+v)<lo),up=share(r,v=>b*(1+v)>hi);
@@ -802,6 +636,7 @@ function rangeCheck(r){
   $("rangeOut").innerHTML=out.join("");
 }
 
+let presetAt=null;
 /* ---------- אסטרטגיות ---------- */
 function applyPreset(){
   const atm=Math.round(cur()/10)*10,w=Math.abs(+$("wing").value)||100;
@@ -817,17 +652,28 @@ function applyPreset(){
     bear:[L(1,"P",atm),L(-1,"P",atm-w)]
   };
   legs=P[$("preset").value];
+  presetAt=atm;
   drawLegs();render();
 }
 function drawLegs(){
   const opt=(v,n,s)=>'<option value="'+v+'"'+(String(v)===String(s)?" selected":"")+'>'+n+'</option>';
-  $("legs").innerHTML=legs.map((g,i)=>'<tr data-i="'+i+'"><td><select data-f="side">'+opt(1,"קנייה",g.side)+opt(-1,"כתיבה",g.side)+'</select></td><td><select data-f="type">'+opt("C","Call",g.type)+opt("P","Put",g.type)+'</select></td><td><input type="number" step="10" data-f="k" value="'+g.k+'"></td><td><input type="number" min="0" data-f="p" value="'+(g.p||"")+'"></td><td><input type="number" min="1" data-f="q" value="'+g.q+'" style="width:70px"></td><td><button data-del="1">✕</button></td></tr>').join("");
+  const td=(l,x)=>'<td data-l="'+l+'">'+x+'</td>';
+  $("legs").innerHTML=legs.map((g,i)=>'<tr data-i="'+i+'">'+
+    td("פעולה",'<select data-f="side" aria-label="פעולה">'+opt(1,"קנייה",g.side)+opt(-1,"כתיבה",g.side)+'</select>')+
+    td("סוג",'<select data-f="type" aria-label="סוג">'+opt("C","Call",g.type)+opt("P","Put",g.type)+'</select>')+
+    td("מחיר מימוש",'<input type="number" step="10" data-f="k" aria-label="מחיר מימוש" value="'+g.k+'">')+
+    td("מחיר לחוזה (₪)",'<input type="number" min="0" data-f="p" aria-label="מחיר לחוזה בשקלים" value="'+(g.p||"")+'">')+
+    td("כמות",'<input type="number" min="1" data-f="q" aria-label="כמות" value="'+g.q+'">')+
+    td("",'<button type="button" data-del="1" aria-label="מחק רגל">✕</button>')+'</tr>').join("");
 }
 function pnl(s){
   const m=+$("mult").value||0;
   return legs.reduce((t,g)=>t+g.side*g.q*((g.type==="C"?Math.max(s-g.k,0):Math.max(g.k-s,0))*m-g.p),0);
 }
 function strategy(r){
+  // לפני שהוזנו מחירים, המימושים עוקבים אחרי המדד העדכני.
+  if(legs.length&&legs.every(g=>!g.p)&&presetAt!==Math.round(cur()/10)*10){applyPreset();return;}
+  if(!(+$("mult").value>0)){$("premWarn").innerHTML='<div class="warn" role="alert">המכפיל חייב להיות גדול מ-0.</div>';$("stratOut").innerHTML=$("payChart").innerHTML="";return;}
   if(!legs.length){$("stratOut").innerHTML="";$("payChart").innerHTML="";$("premWarn").innerHTML="";return;}
   const missing=legs.some(g=>!g.p);
   $("premWarn").innerHTML=missing?'<div class="warn">הזן פרמיה לכל רגל כדי לקבל רווח, הפסד, נקודות איזון וסיכוי לרווח. עד אז הגרף מציג ערך בפקיעה ללא פרמיות.</div>':"";
@@ -844,7 +690,11 @@ function strategy(r){
   const tail=vals[vals.length-1];
   if(slope!==0){const z=ks[ks.length-1]-tail/(slope*(+$("mult").value||1));if(z>ks[ks.length-1])be.push(z);}
   const money=v=>num((v<0?"-":"")+"₪"+fmt(Math.abs(v)));
+  const net=legs.reduce((t,g)=>t-g.side*g.q*g.p,0);  // חיובי: התקבל. שלילי: שולם.
+  if(!missing&&maxP!==null&&maxP<=0) $("premWarn").innerHTML='<div class="warn" role="alert">במחירים האלה אין אף תרחיש רווח. בדוק שהמחירים הם בשקלים לחוזה, ושקנייה וכתיבה לא התחלפו.</div>';
+  else if(!missing&&maxL!==null&&maxL>=0) $("premWarn").innerHTML='<div class="warn" role="alert">במחירים האלה אין אף תרחיש הפסד, מה שלא קורה בשוק. בדוק את המחירים.</div>';
   const tiles=[
+    [money(Math.abs(net)),(net>=0?"פרמיה נטו שמתקבלת":"פרמיה נטו לתשלום")+" ("+fmt(Math.abs(net)/(+$("mult").value),1)+" נק')"],
     ['<span class="good">'+(maxP===null?"לא מוגבל":money(maxP))+'</span>',"רווח מרבי"],
     ['<span class="bad">'+(maxL===null?"לא מוגבל":money(maxL))+'</span>',"הפסד מרבי"],
     [be.length?be.map(v=>fmt(v)).join(" / "):"אין","נקודות איזון<br>"+be.map(v=>num(sgn(v/cur()-1,1))).join(" / ")]];
@@ -936,22 +786,21 @@ function wireInput(dropId,fileId,fn){
 window.maofAuth?.onLogin(()=>Object.entries(pending).forEach(([n,[t,id]])=>upload(n,t,id)));
 wireInput("drop","file",ingest);
 wireInput("dropF","fileF",ingestFuture);
-document.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>$(b.dataset.open).showModal());
-document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+document.querySelector("[data-openfile]").onclick=()=>{$("dFiles").open=true;};
+$("dAccount").addEventListener("toggle",()=>window.maofAuth?.refresh());
 $("pasteBtnF").onclick=()=>ingestFuture($("pasteF").value);
 $("clearF").onclick=()=>{try{localStorage.removeItem("maofFuture");}catch(e){}location.reload();};
-$("expiry").onchange=pickExpiry;
 $("pasteBtn").onclick=()=>ingest($("paste").value);
 $("clear").onclick=()=>{try{localStorage.removeItem("maofData");localStorage.removeItem("maofMap");localStorage.removeItem("maofSeries");}catch(e){}location.reload();};
 ["cDate","cVal","cType"].forEach(id=>$(id).onchange=()=>{
   try{localStorage.setItem("maofMap",JSON.stringify(["cDate","cVal","cType"].map(i=>$(i).value)));}catch(e){}
   build();
 });
-["cur","from","horizon","days","step","wl","low","high","mult","t1","t2","t3","rd","rp","rec","cmp"].forEach(id=>$(id).addEventListener("input",render));
+["cur","from","step","wl","low","high","mult","t3","rd","rp","rec"].forEach(id=>$(id).addEventListener("input",render));
 [...SET_IDS,"from"].forEach(id=>$(id).addEventListener("input",saveSettings));
 $("saveSet").onclick=saveAllSettings;
 $("reset").onclick=resetSettings;
-$("more").addEventListener("toggle",render);
+$("dTools").addEventListener("toggle",render);
 ["preset","wing"].forEach(id=>$(id).onchange=applyPreset);
 $("addLeg").onclick=()=>{legs.push({side:1,type:"C",k:Math.round(cur()/10)*10,p:0,q:1});drawLegs();render();};
 $("legs").addEventListener("input",e=>{
@@ -976,14 +825,14 @@ async function refreshIndex(){
     const d=await res.json();
     if(!res.ok||!(d.indexValue>0)) throw new Error("bad response");
     if(document.activeElement!==$("cur")&&+$("cur").value!==d.indexValue){$("cur").value=d.indexValue;render();}
-    $("live").textContent="המדד מתרענן כל 5 שניות. זמן הנתון בגלובס: "+(d.sourceTime||"לא ידוע")+".";
+    $("live").textContent="מתעדכן כל 5 שניות. זמן הנתון: "+(d.sourceTime||"לא ידוע")+".";
   }catch(e){
     $("live").textContent="הרענון נכשל. מוצג הערך האחרון.";
   }finally{inFlight=false;}
 }
 if(LIVE_URL){refreshIndex();setInterval(refreshIndex,5000);}
 
-loadSettings();setDays();loadServerSettings();
+loadSettings();loadServerSettings();
 summary();
 restore("maofData","history",load).then(local=>{
   if(!local) return;
