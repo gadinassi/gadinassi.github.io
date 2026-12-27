@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>יומן פעולות (פרטי)</title>
+<!-- בדף הזה אין פרסומות או מדידה: רק ההתחברות. הנתונים נמצאים בשרת, ולא בדף. -->
+<script src="config.js"></script>
+<script src="auth.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:#f6f6f4;--card:#fff;--ink:#17171a;--ink2:#5c5c63;--line:#e3e3df;--s1:#2a78d6}
+@media (prefers-color-scheme:dark){:root{--bg:#101011;--card:#191919;--ink:#f2f2f0;--ink2:#a9a9ae;--line:#303033;--s1:#3987e5}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0}
+a{color:var(--s1)}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:14px 0}
+.muted{color:var(--ink2);font-size:13px}
+.scroll{overflow:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:center;white-space:nowrap}
+th{color:var(--ink2)}
+.num{direction:ltr;unicode-bidi:isolate}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<p><a href="./">חזרה לבדיקת הטווח</a></p>
+<h1>יומן פעולות (פרטי)</h1>
+<div class="gsi"></div>
+<p id="status" role="status" aria-live="polite">התחבר כדי לראות את היומן.</p>
+<p id="sync" class="muted"></p>
+<section id="book" hidden>
+  <p id="total"></p>
+  <div class="scroll"><table><thead><tr><th>מועד הזיהוי</th><th>פעולה</th><th>נייר</th><th>כמות</th><th>בטחונות (₪)</th><th>אימות</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <p class="muted">נרשם רק שינוי כמות שנראה בטבלת הפוזיציות של Spark. מחיר לא נרשם. פתיחת מרווח: ‎-1,000 ₪ לחוזה, סגירה: ‎+1,000 ₪. פקיעה לא נרשמת, ולכן הסכום כולל גם מרווחים שכבר פקעו.</p>
+</section>
+<p class="muted"><a href="privacy.html">מדיניות פרטיות</a></p>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const URL_TRADES=(window.MAOF_WORKER_URL||"")+"/trades";
+let authorized=false,sending=false;
+
+// יציאה או אסימון שפג: מוחקים מהמסך את מה שהוצג.
+function clear(message){authorized=false;$("book").hidden=true;$("rows").textContent="";$("total").textContent="";$("sync").textContent="";$("status").textContent=message;}
+
+async function call(method,body){
+  const token=window.maofAuth.token();
+  if(!token){clear("התחבר כדי לראות את היומן.");return null;}
+  let res;
+  try{res=await fetch(URL_TRADES,{method,body,headers:{Authorization:"Bearer "+token},cache:"no-store"});}
+  catch(e){$("status").textContent="אין חיבור לשרת.";return null;}
+  if(res.status===401){clear("ההתחברות פגה. התחבר מחדש.");window.maofAuth.forget();return null;}
+  if(res.status===403){clear("החשבון הזה לא מורשה.");return null;}
+  if(res.status===404){clear("השרת עוד לא עודכן: צריך לפרוס את worker.js החדש ב-Cloudflare.");return null;}
+  if(!res.ok){$("status").textContent="שגיאה בשרת ("+res.status+").";return null;}
+  return res.json();
+}
+function show(list){
+  authorized=true;
+  $("book").hidden=false;
+  $("status").textContent=list.length?list.length+" פעולות":"עוד אין פעולות.";
+  $("rows").textContent="";
+  for(const t of list){
+    const row=document.createElement("tr");
+    for(const [text,cls] of [[new Date(t.time).toLocaleString("he-IL"),""],[t.side==="buy"?"קנייה":"מכירה",""],[t.symbol,"num"],[t.qty,""],
+      [t.collateral.toLocaleString("en-US"),"num"],[t.source==="sent"?"שלחתי + פוזיציות":"פוזיציות + אישור",""]]){
+      const cell=document.createElement("td");cell.textContent=text;cell.className=cls;row.append(cell);
+    }
+    $("rows").append(row);
+  }
+  const net=list.reduce((n,t)=>n+t.collateral,0);
+  $("total").textContent="שינוי מצטבר בבטחונות הפנויים: "+net.toLocaleString("en-US")+" ₪";
+}
+// הסקריפט maof-exec מחזיק את הפעולות שממתינות. מבקשים אותן רק אחרי שהשרת אישר את החשבון.
+const ask=()=>{if(authorized&&!sending)window.postMessage({maofLedger:"request"},location.origin);};
+async function load(){const list=await call("GET");if(list){show(list);ask();}}
+window.addEventListener("message",async e=>{
+  if(e.origin!==location.origin||!e.data||e.data.maofLedger!=="queue"||!authorized||sending)return;
+  const {trades,review}=e.data;
+  $("sync").textContent=review?review+" פעולות מחכות לאישור שלך בפאנל ב-Spark.":"";
+  if(!trades.length)return;
+  sending=true;
+  try{
+    const done=await call("POST",JSON.stringify({trades:trades.slice(0,500)}));
+    if(done){window.postMessage({maofLedger:"ack",ids:done.saved},location.origin);const list=await call("GET");if(list)show(list);}
+    else $("sync").textContent="הסנכרון נכשל, הפעולות נשארו בדפדפן.";
+  }finally{sending=false;}
+});
+window.maofAuth.onLogin(load);
+load();
+setInterval(()=>{if(authorized&&!window.maofAuth.token())clear("ההתחברות פגה. התחבר מחדש.");else ask();},3000);
+// לחיצה על "התנתק" מוחקת מיד את הטבלה.
+document.addEventListener("click",e=>{if(e.target.closest(".gsi button"))setTimeout(()=>{if(!window.maofAuth.token())clear("התחבר כדי לראות את היומן.");},0);});
+if(!document.documentElement.dataset.maofExec)setTimeout(()=>{if(!document.documentElement.dataset.maofExec)$("sync").textContent="הסקריפט maof-exec לא פעיל בדפדפן הזה: מוצג רק מה שכבר בשרת.";},3000);
+</script>
+</body>
+</html>

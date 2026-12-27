@@ -131,6 +131,43 @@ async function stats(request, env) {
   return reply({ error: 'method not allowed' }, 405);
 }
 
+// Private trade ledger. Reading and writing both require the allowed Google account.
+const SYMBOL = /^[CP]\d{6}M\d{3}-35\u05ea$/;
+function validTrade(t) {
+  return t && typeof t.id === 'string' && t.id.length > 0 && t.id.length <= 120 &&
+    typeof t.time === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z$/.test(t.time) &&
+    SYMBOL.test(t.symbol) && (t.side === 'buy' || t.side === 'sell') && Number.isInteger(t.qty) && t.qty > 0 && t.qty <= 100 &&
+    Number.isInteger(t.collateral) && t.collateral % 1000 === 0 && Math.abs(t.collateral) <= 1000 * t.qty &&
+    (t.source === 'sent' || t.source === 'confirmed');
+}
+
+async function trades(request, env) {
+  const refused = await denied(request, env);
+  if (refused) return refused;
+  await env.DB.prepare(
+    'CREATE TABLE IF NOT EXISTS trades (id TEXT PRIMARY KEY, time TEXT NOT NULL, symbol TEXT NOT NULL, side TEXT NOT NULL, ' +
+    'qty INTEGER NOT NULL, collateral INTEGER NOT NULL, source TEXT NOT NULL, saved_at TEXT NOT NULL)'
+  ).run();
+  if (request.method === 'GET') {
+    const { results } = await env.DB.prepare('SELECT id, time, symbol, side, qty, collateral, source FROM trades ORDER BY time DESC, id LIMIT 5000').all();
+    return reply(results);
+  }
+  if (request.method === 'POST') {
+    const text = await request.text();
+    let list = null;
+    try { if (text.length <= MAX_CHARS) list = JSON.parse(text).trades; } catch { /* bad JSON */ }
+    if (!Array.isArray(list) || list.length > 500 || !list.every(validTrade)) return reply({ error: 'bad trades' }, 400);
+    // The id is the idempotency key: sending the same action again changes nothing.
+    for (const t of list) {
+      await env.DB.prepare(
+        'INSERT OR IGNORE INTO trades (id, time, symbol, side, qty, collateral, source, saved_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+      ).bind(t.id, t.time, t.symbol, t.side, t.qty, t.collateral, t.source, new Date().toISOString()).run();
+    }
+    return reply({ saved: list.map(t => t.id) });
+  }
+  return reply({ error: 'method not allowed' }, 405);
+}
+
 async function dataFile(request, env, name) {
   await createTables(env);
 
@@ -176,6 +213,7 @@ export default {
       const file = /^\/data\/(history|future|last|settings)$/.exec(path);
       if (file) return await dataFile(request, env, file[1]);
       if (path === '/stats') return await stats(request, env);
+      if (path === '/trades') return await trades(request, env);
       if (path === '/' && request.method === 'GET') return reply(await currentIndex());
       if (path === '/papers' && request.method === 'GET') {
         await currentIndex();
