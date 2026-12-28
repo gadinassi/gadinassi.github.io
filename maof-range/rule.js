@@ -142,7 +142,7 @@
     el(id).innerHTML = `<table><thead><tr><th>${name}</th><th>מרחק</th><th>סיכוי</th><th>רווח נדרש</th></tr></thead><tbody>` +
       shown.map(r => {
         const v = verdict(r.p, s), band = riskBand(r.p, s), isRec = rec && rec.level === r.k, isOnly = chosen?.cp === cp && chosen.strike === r.k;
-        return `<tr data-k="${r.k}" class="${isRec ? "rec" : ""}${isOnly ? " only" : ""}${r.near && !isOnly && !isRec ? " near" : ""}"><td><label class="pick"><input type="radio" name="ruleOnly" data-only="${cp}:${r.k}"${isOnly ? " checked" : ""} aria-label="בחר רק את ${name} ${r.k}"> ${num(fmt(r.k))}</label>${isRec ? "<small>המלצה</small>" : r.near ? "<small>קרוב להמלצה</small>" : ""}</td><td>${num(fmt(Math.round(r.k - index)))}<small>${num(sgn(r.k / index - 1, 1))}</small></td><td class="${band === "high" ? "" : band === "low" ? "lo" : "mid"}">${pct(r.p)}<small>${BAND_NAME[band]}</small></td><td>${v.why ? '<span class="muted">' + v.why + "</span>" : "<b>" + fmt(v.need) + " ₪</b>"}</td></tr>`;
+        return `<tr data-k="${r.k}" class="${isRec ? "rec" : ""}${isOnly ? " only" : ""}${r.near && !isOnly && !isRec ? " near" : ""}"><td><label class="pick"><input type="radio" name="ruleOnly" data-only="${cp}:${r.k}"${isOnly ? " checked" : ""}${r.near ? " disabled" : ""} aria-label="בחר רק את ${name} ${r.k}"> ${num(fmt(r.k))}</label>${isRec ? "<small>המלצה</small>" : r.near ? "<small>קרוב להמלצה</small>" : ""}</td><td>${num(fmt(Math.round(r.k - index)))}<small>${num(sgn(r.k / index - 1, 1))}</small></td><td class="${band === "high" ? "" : band === "low" ? "lo" : "mid"}">${pct(r.p)}<small>${BAND_NAME[band]}</small></td><td>${v.why ? '<span class="muted">' + v.why + "</span>" : "<b>" + fmt(v.need) + " ₪</b>"}</td></tr>`;
       }).join("") + "</tbody></table>" + (shown.some(r => !r.near && !verdict(r.p, s).why) ? "" : `<p class="warn">אין מימוש ${name} שעומד בכלל. בדוק את הטווחים המותרים ואת הסיכוי המקסימלי.</p>`);
   }
 
@@ -183,6 +183,11 @@
     el("ruleAll").hidden = !s.only;
     el("rulePicked").textContent = chosen ? "מרווח אחד: " + (chosen.cp === "C" ? "CALL " : "PUT ") + fmt(chosen.strike) + " (הגנה " + fmt(chosen.strike + (chosen.cp === "C" ? 10 : -10)) + ")."
       : s.only ? "יש בחירה לפקיעה " + s.only.month + ", והיא לא חלה כאן." : "כל המימושים (אפשר לבחור מרווח אחד בטבלה).";
+    // מרווח שנבחר ונעשה קרוב מדי (ההמלצה זזה) לא מוצג כבחירה תקינה.
+    const pickedRec = chosen ? recs[chosen.cp === "C" ? 1 : 0] : null;
+    const tooClose = !!pickedRec && (chosen.strike - pickedRec.level) * (chosen.cp === "C" ? 1 : -1) < distance();
+    if (tooClose) el("rulePicked").textContent = "⛔ " + el("rulePicked").textContent + " קרוב מדי להמלצה " + fmt(pickedRec.level) + " (נדרשות " + fmt(distance()) + " נקודות מעבר לה), ולכן אין כניסה בו. בטל את הבחירה.";
+    el("rulePicked").className = tooClose ? "bad" : "";
     el("ruleTitle").textContent = "כלל כניסה – פקיעה " + dstr(expiry);
     cards(expiry, m, recs, s, index, sides);
     chart(sides, recs, s, index, ymax, chosen);
