@@ -28,11 +28,13 @@
   const effective = o => {
     const s = { ...DEFAULTS };
     for (const [k, v] of Object.entries(DEFAULTS)) if (typeof o[k] === typeof v && (typeof v === "boolean" || (Number.isFinite(o[k]) && o[k] >= 0))) s[k] = o[k];
-    s.only = o.only || null;
+    // picks: כמה מרווחים. only: הבחירה היחידה של גרסה קודמת.
+    s.picks = Array.isArray(o.picks) ? o.picks : o.only ? [o.only] : [];
     return s;
   };
   let draft = {}, lastRaw = null, saving = false;  // draft: שינויים שעוד לא נשמרו
   const rule = () => effective({ ...stored(), ...draft });
+  const MAX_PICKS = 20;  // כמו בפאנל
   const dirty = () => {
     const a = effective(stored()), b = rule();
     return Object.keys(b).some(k => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
@@ -42,7 +44,7 @@
   const root = document.documentElement;
   const distance = () => Number(root.dataset.maofDistance || DISTANCE);
   const versionParts = v => String(v).split(".").map(Number).concat(0);
-  const oldScript = () => root.dataset.maofExec && (([a, b]) => a < 1 || (a === 1 && b < 5))(versionParts(root.dataset.maofExec));
+  const olderThan = minor => root.dataset.maofExec && (([a, b]) => a < 1 || (a === 1 && b < minor))(versionParts(root.dataset.maofExec));
 
   el("ruleSliders").innerHTML = SLIDERS.map(([k, label, unit, min, max, step, help]) => `<div class="item">
     <label for="r_${k}">${label}: <b id="rv_${k}"></b></label>
@@ -116,8 +118,10 @@
       const k = Math.round((lo + (hi - lo) * i / ticks) / 10) * 10;
       g += text(Math.min(Math.max(x(k), M.l + 14), W - M.r - 18), H - 8, fmt(k));
     }
-    const mine = chosen && sides[chosen.cp === "C" ? "call" : "put"].find(r => r.k === chosen.strike && r.p <= ymax);
-    if (mine) g += `<circle data-only="1" cx="${x(mine.k)}" cy="${y(mine.p)}" r="6" fill="var(--s1)" stroke="var(--card)" stroke-width="2"/>`;
+    for (const pick of chosen) {
+      const mine = sides[pick.cp === "C" ? "call" : "put"].find(r => r.k === pick.strike && r.p <= ymax);
+      if (mine) g += `<circle data-only="1" cx="${x(mine.k)}" cy="${y(mine.p)}" r="6" fill="var(--s1)" stroke="var(--card)" stroke-width="2"/>`;
+    }
     g += text(M.l + 4, bottom.y - 10, "רווח נדרש לחוזה (₪)", "end") + text(M.l + 4, top.y - 8, "סיכוי", "end");
     box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="סיכוי ורווח נדרש לפי מחיר מימוש">${g}<line class="cross" y1="${top.y}" y2="${bottom.y + bottom.h}" stroke="var(--ink2)" stroke-dasharray="3 3" visibility="hidden"/></svg><div class="tip"></div>`;
     const svg = box.querySelector("svg"), tip = box.querySelector(".tip"), cross = box.querySelector(".cross");
@@ -135,14 +139,15 @@
 
   function table(id, name, rows, rec, s, index, cp, chosen) {
     const all = el("ruleShowAll").checked;
+    const picked = k => chosen.some(p => p.cp === cp && p.strike === k);
     const shown = rows.filter(r => {
-      const mine = chosen?.cp === cp && chosen.strike === r.k;
+      const mine = picked(r.k);
       return all || mine || rec?.level === r.k || (!r.near && !verdict(r.p, s).why);
     });
     el(id).innerHTML = `<table><thead><tr><th>${name}</th><th>מרחק</th><th>סיכוי</th><th>רווח נדרש</th></tr></thead><tbody>` +
       shown.map(r => {
-        const v = verdict(r.p, s), band = riskBand(r.p, s), isRec = rec && rec.level === r.k, isOnly = chosen?.cp === cp && chosen.strike === r.k;
-        return `<tr data-k="${r.k}" class="${isRec ? "rec" : ""}${isOnly ? " only" : ""}${r.near && !isOnly && !isRec ? " near" : ""}"><td><label class="pick"><input type="radio" name="ruleOnly" data-only="${cp}:${r.k}"${isOnly ? " checked" : ""}${r.near ? " disabled" : ""} aria-label="בחר רק את ${name} ${r.k}"> ${num(fmt(r.k))}</label>${isRec ? "<small>המלצה</small>" : r.near ? "<small>קרוב להמלצה</small>" : ""}</td><td>${num(fmt(Math.round(r.k - index)))}<small>${num(sgn(r.k / index - 1, 1))}</small></td><td class="${band === "high" ? "" : band === "low" ? "lo" : "mid"}">${pct(r.p)}<small>${BAND_NAME[band]}</small></td><td>${v.why ? '<span class="muted">' + v.why + "</span>" : "<b>" + fmt(v.need) + " ₪</b>"}</td></tr>`;
+        const v = verdict(r.p, s), band = riskBand(r.p, s), isRec = rec && rec.level === r.k, isOnly = picked(r.k);
+        return `<tr data-k="${r.k}" class="${isRec ? "rec" : ""}${isOnly ? " only" : ""}${r.near && !isOnly && !isRec ? " near" : ""}"><td><label class="pick"><input type="checkbox" data-only="${cp}:${r.k}"${isOnly ? " checked" : ""}${r.near && !isOnly ? " disabled" : ""} aria-label="בחר את ${name} ${r.k}"> ${num(fmt(r.k))}</label>${isRec ? "<small>המלצה</small>" : r.near ? "<small>קרוב להמלצה</small>" : ""}</td><td>${num(fmt(Math.round(r.k - index)))}<small>${num(sgn(r.k / index - 1, 1))}</small></td><td class="${band === "high" ? "" : band === "low" ? "lo" : "mid"}">${pct(r.p)}<small>${BAND_NAME[band]}</small></td><td>${v.why ? '<span class="muted">' + v.why + "</span>" : "<b>" + fmt(v.need) + " ₪</b>"}</td></tr>`;
       }).join("") + "</tbody></table>" + (shown.some(r => !r.near && !verdict(r.p, s).why) ? "" : `<p class="warn">אין מימוש ${name} שעומד בכלל. בדוק את הטווחים המותרים ואת הסיכוי המקסימלי.</p>`);
   }
 
@@ -162,7 +167,8 @@
     if (!s.band_low && !s.band_mid) notes.push("שני הטווחים לא מסומנים, ולכן אין אף כניסה.");
     if (s.prob_max > s.band_mid_top) notes.push("מעל " + s.band_mid_top + "% אין כניסה גם אם הסיכוי המקסימלי גבוה יותר.");
     notes.push("הרווח הנדרש הוא " + (s.profit_after_fees ? "אחרי" : "לפני") + " עמלות.");
-    if (oldScript()) notes.push("הסקריפט המותקן ישן: סימון הטווחים יעבור לפאנל רק אחרי עדכון ל-1.5.0.");
+    if (olderThan(10) && s.picks.length) notes.push("⚠ הסקריפט המותקן ישן ולא מכיר בחירה מרובה: הפאנל לא מוגבל לנבחרים. עדכן ל-1.10.0.");
+    if (olderThan(5)) notes.push("הסקריפט המותקן ישן: סימון הטווחים יעבור לפאנל רק אחרי עדכון ל-1.5.0.");
     el("ruleNote").textContent = notes.join(" ");
     const changed = dirty();
     el("ruleSave").disabled = !changed;
@@ -179,15 +185,26 @@
     const s = rule(), m = model(daysTo(expiry)), index = cur(), recs = recommend(m);
     const ymax = Math.min(0.5, Math.ceil(Math.max(25, s.prob_max + 5, s.band_mid_top + 5) / 5) * 0.05);
     const sides = { put: sideRows(m, -1, index, recs[0]), call: sideRows(m, 1, index, recs[1]) };
-    const chosen = s.only?.month === monthKey(expiry) ? s.only : null;
-    el("ruleAll").hidden = !s.only;
-    el("rulePicked").textContent = chosen ? "מרווח אחד: " + (chosen.cp === "C" ? "CALL " : "PUT ") + fmt(chosen.strike) + " (הגנה " + fmt(chosen.strike + (chosen.cp === "C" ? 10 : -10)) + ")."
-      : s.only ? "יש בחירה לפקיעה " + s.only.month + ", והיא לא חלה כאן." : "כל המימושים (אפשר לבחור מרווח אחד בטבלה).";
-    // מרווח שנבחר ונעשה קרוב מדי (ההמלצה זזה) לא מוצג כבחירה תקינה.
-    const pickedRec = chosen ? recs[chosen.cp === "C" ? 1 : 0] : null;
-    const tooClose = !!pickedRec && (chosen.strike - pickedRec.level) * (chosen.cp === "C" ? 1 : -1) < distance();
-    if (tooClose) el("rulePicked").textContent = "⛔ " + el("rulePicked").textContent + " קרוב מדי להמלצה " + fmt(pickedRec.level) + " (נדרשות " + fmt(distance()) + " נקודות מעבר לה), ולכן אין כניסה בו. בטל את הבחירה.";
-    el("rulePicked").className = tooClose ? "bad" : "";
+    const chosen = s.picks.filter(p => p.month === monthKey(expiry)), elsewhere = s.picks.length - chosen.length;
+    el("ruleAll").hidden = !s.picks.length;
+    // כל מרווח נבחר עם סטטוס משלו: מה שאפשר לבדוק בדף. ציטוטים, תקציב ובטחונות נבדקים רק בפאנל.
+    let bad = false;
+    const lines = chosen.map(p => {
+      const call = p.cp === "C", rec = recs[call ? 1 : 0], v = verdict(m.prob(p.strike), s);
+      const name = (call ? "CALL " : "PUT ") + fmt(p.strike) + " (הגנה " + fmt(p.strike + (call ? 10 : -10)) + ")";
+      let status;
+      if (rec && (p.strike - rec.level) * (call ? 1 : -1) < distance()) status = "⛔ קרוב מדי להמלצה " + fmt(rec.level) + " (נדרשות " + fmt(distance()) + " נקודות מעבר לה), ולכן אין כניסה בו.";
+      else if (!rec) status = "⛔ אין המלצה לבדיקת המרחק.";
+      else if (v.why) status = "⛔ " + v.why + ".";
+      else status = "עומד במרחק ובסיכוי. רווח נדרש " + fmt(v.need) + " ₪.";
+      bad = bad || status.startsWith("⛔");
+      return `<li data-picked="${p.cp}:${p.strike}"><b>${num(name)}</b>: ${status} <button type="button" data-unpick="${p.cp}:${p.strike}">הסר</button></li>`;
+    });
+    const other = elsewhere ? `<div class="muted">${elsewhere} בחירות שמורות לפקיעה אחרת, ולא חלות כאן.</div>` : "";
+    const html = (chosen.length ? `<div>נבחרו ${chosen.length} מרווחים. הפאנל ייכנס רק בהם, ואם אחד חסום לא ייכנס באף אחד.</div><ul>${lines.join("")}</ul>`
+      + '<div class="muted">ציטוט, זיכוי, תקציב, בטחונות ומגבלות כמות נבדקים בפאנל ב-Spark.</div>' : "<div>כל המימושים (אפשר לסמן כמה מרווחים בטבלה).</div>") + other;
+    if (el("rulePicked").innerHTML !== html) el("rulePicked").innerHTML = html;
+    el("rulePicked").className = bad ? "bad" : "";
     el("ruleTitle").textContent = "כלל כניסה – פקיעה " + dstr(expiry);
     cards(expiry, m, recs, s, index, sides);
     chart(sides, recs, s, index, ymax, chosen);
@@ -210,15 +227,22 @@
   });
   el("ruleTable").addEventListener("change", e => {
     if (e.target.id === "ruleShowAll") return redraw();
-    if (!e.target.dataset.only) return;
-    const [cp, strike] = e.target.dataset.only.split(":");
-    change({ only: { cp, strike: Number(strike), month: monthKey(nextExpiry()) } });
+    if (e.target.dataset.only) togglePick(e.target.dataset.only, e.target.checked);
   });
-  el("ruleAll").onclick = () => change({ only: null });
+  function togglePick(chosen, on) {
+    const [cp, text] = chosen.split(":"), strike = Number(text), month = monthKey(nextExpiry());
+    const rest = rule().picks.filter(p => !(p.cp === cp && p.strike === strike && p.month === month));
+    if (on && rest.length >= MAX_PICKS) { el("ruleState").textContent = "אפשר לבחור עד " + MAX_PICKS + " מרווחים"; return redraw(); }
+    change({ picks: on ? [...rest, { cp, strike, month }] : rest });
+  }
+  el("rulePicked").addEventListener("click", e => { if (e.target.dataset.unpick) togglePick(e.target.dataset.unpick, false); });
+  el("ruleAll").onclick = () => change({ picks: [] });
   el("ruleUndo").onclick = () => { draft = {}; el("ruleState").textContent = ""; window.ruleRender(); };
   el("ruleSave").onclick = () => {
     const savedAt = Date.now(), next = { ...stored(), ...draft, savedAt };
     for (const k of Object.keys(DEFAULTS)) next[k] = effective(next)[k];
+    next.picks = effective(next).picks;
+    delete next.only;
     try { localStorage.setItem("maofRule", JSON.stringify(next)); } catch (e) { el("ruleState").textContent = "לא ניתן לשמור בדפדפן הזה"; return; }
     draft = {};
     window.ruleRender();
