@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<!-- הדף לא טוען ולא שולח דבר: בלי סקריפטים חיצוניים, בלי חיבורים, בלי אחסון. הנתונים מגיעים מהתוסף שבדפדפן ונשארים בו. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>יומן הזדמנויות (פרטי)</title>
+<style>
+:root{color-scheme:light dark;--bg:#f6f6f4;--card:#fff;--ink:#17171a;--ink2:#5c5c63;--line:#e3e3df;--link:#2a78d6;--met:#0b8a3e;--win:#e39b0b;--block:#a3a39d}
+@media (prefers-color-scheme:dark){:root{--bg:#101011;--card:#191919;--ink:#f2f2f0;--ink2:#a9a9ae;--line:#303033;--link:#3987e5;--met:#2fae62;--win:#e8a82a;--block:#6c6c70}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Segoe UI",Arial,sans-serif}
+main{max-width:960px;margin:0 auto;padding:16px}
+h1{font-size:22px;margin:4px 0}
+h2{font-size:16px;margin:0 0 8px}
+a{color:var(--link)}
+section,details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:14px 0}
+.muted{color:var(--ink2);font-size:13px}
+.bar-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+select,button{font:inherit;padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.hero{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-end}
+.hero b{display:block;font-size:30px;line-height:1.1}
+.hero .main b{font-size:56px}
+.key::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-inline-end:5px;background:var(--c)}
+.met{--c:var(--met)}.win{--c:var(--win)}.block{--c:var(--block)}
+.group{margin:14px 0}
+.head{display:flex;justify-content:space-between;gap:8px}
+.track{display:flex;gap:2px;height:18px;margin:3px 0}
+.track i{background:var(--c);border-radius:3px;min-width:4px}
+.scroll{overflow:auto;max-height:420px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:right;vertical-align:top}
+th{color:var(--ink2)}
+td:nth-child(3){white-space:nowrap}
+summary{cursor:pointer}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<p><a href="./">חזרה לבדיקת הטווח</a></p>
+<h1>יומן הזדמנויות (פרטי)</h1>
+<p class="muted">נשמר רק בדפדפן הזה, בתוסף maof-exec. שום דבר לא נשלח לשרת. זה תיעוד בלבד: אין כאן שליחת הוראות.</p>
+<p id="status" role="status" aria-live="polite">ממתין לתוסף maof-exec…</p>
+<div id="content" hidden>
+  <div class="bar-row"><label for="day">יום</label><select id="day"></select></div>
+  <section>
+    <div class="hero">
+      <div class="main"><b id="nMet">0</b><span class="key met">עמדו בכללים</span></div>
+      <div><b id="nWin">0</b><span class="key win">בחלון סטייה</span></div>
+      <div><b id="nBlock">0</b><span class="key block">חסומים</span></div>
+      <div><b id="nTotal">0</b><span>מרווחים שנבדקו</span></div>
+    </div>
+  </section>
+  <p id="empty" class="muted" hidden>אין רישומים ביום הזה.</p>
+  <section id="distance"><h2>לפי מרחק מההמלצה</h2><div></div></section>
+  <section id="probability"><h2>לפי סיכוי</h2><div></div></section>
+  <details id="log" open><summary>טבלת הרישומים (<span id="count">0</span>)</summary>
+    <p class="muted">מוצגות 300 השורות האחרונות. הקובץ המיוצא כולל את כולן.</p>
+    <div class="scroll"><table><thead><tr><th>שעה</th><th>מדד</th><th>מימוש</th><th>מרחק</th><th>סיכוי</th><th>נדרש</th><th>בפועל</th><th>החלטה</th><th>סיבה</th></tr></thead><tbody id="rows"></tbody></table></div>
+  </details>
+  <div class="bar-row"><button id="export">ייצוא לקובץ</button><button id="delete">מחיקת כל היומן</button></div>
+</div>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num=v=>v===null||v===undefined?"–":Number(v).toLocaleString("en-US",{maximumFractionDigits:2});
+const dmy=d=>d.split("-").reverse().join("/");
+let day=null,stamp="",answered=false;
+// לא בתוך מסגרת ולא בחלון שדף אחר פתח: רק הדף עצמו מקבל את הנתונים.
+const alone=window.top===window.self&&!window.opener;
+const send=(what,extra)=>{if(alone)window.postMessage({maofJournal:what,...extra},location.origin);};
+const ask=()=>send("request",{day,stamp});
+
+function chart(id,groups){
+  const widest=Math.max(1,...groups.map(g=>g.total));
+  $(id).querySelector("div").innerHTML=groups.map(g=>{
+    const parts=[["met",g.met,"עמדו"],["win",g.window,"חלון סטייה"],["block",g.blocked,"חסומים"]].filter(p=>p[1]);
+    const why=Object.entries(g.reasons).sort((a,b)=>b[1]-a[1]).map(([reason,n])=>esc(reason)+" ("+n+")").join(" · ");
+    return '<div class="group" data-group="'+esc(g.label)+'"><div class="head"><b>'+esc(g.label)+'</b><span>'+g.total+' מרווחים</span></div>'+
+      '<div class="track" style="width:'+(g.total/widest*100)+'%" aria-hidden="true">'+parts.map(p=>'<i class="'+p[0]+'" style="flex:'+p[1]+'"></i>').join("")+'</div>'+
+      '<div>'+parts.map(p=>'<span class="key '+p[0]+'">'+p[2]+' '+p[1]+'</span>').join("&ensp;")+'</div>'+
+      (g.window?'<div class="muted">חלון: אושרו '+g.approved+', נדחו '+g.rejected+', ממתינים '+g.waiting+'</div>':"")+
+      (why?'<div class="muted">למה נחסמו: '+why+'</div>':"")+'</div>';
+  }).join("");
+  $(id).hidden=!groups.length;
+}
+
+function show(d){
+  day=d.day;stamp=d.stamp;
+  $("status").textContent="";$("content").hidden=false;
+  $("day").innerHTML=d.days.map(x=>'<option value="'+esc(x)+'"'+(x===d.day?" selected":"")+">"+esc(dmy(x))+(x===d.today?" (היום)":"")+"</option>").join("");
+  const sum=key=>d.summary.distance.reduce((n,g)=>n+g[key],0);
+  $("nMet").textContent=sum("met");$("nWin").textContent=sum("window");$("nBlock").textContent=sum("blocked");$("nTotal").textContent=d.summary.total;
+  $("empty").hidden=d.count>0;
+  chart("distance",d.summary.distance);chart("probability",d.summary.probability);
+  $("count").textContent=d.count;
+  $("rows").innerHTML=d.rows.map(e=>"<tr><td>"+esc(e.time.slice(11,19))+"</td><td>"+num(e.index)+"</td><td>"+(e.cp==="C"?"CALL":"PUT")+" <bdi>"+num(e.short)+"/"+num(e.long)+"</bdi>"+(e.stage==="sell"?" (מכירה)":"")+
+    "</td><td><bdi>"+num(e.distance)+"</bdi></td><td>"+(e.prob===null?"–":e.prob.toFixed(1)+"%")+"</td><td>"+num(e.need)+"</td><td>"+num(e.got)+
+    "</td><td><b>"+esc(e.decision)+"</b></td><td>"+esc(e.reason)+"</td></tr>").join("");
+}
+
+addEventListener("message",e=>{
+  if(e.origin!==location.origin||!e.data||e.data.maofJournal!=="data")return;
+  answered=true;
+  show(e.data);
+});
+$("day").onchange=e=>{day=e.target.value;stamp="";ask();};
+$("export").onclick=()=>send("export");
+$("delete").onclick=()=>{if(confirm("למחוק את כל היומן, מכל הימים? אי אפשר לשחזר.")){send("delete");day=null;stamp="";ask();}};
+// התוסף מתחבר רק אחרי שהדף נטען, ולכן שואלים שוב עד שהוא עונה; אחר כך מתעדכנים כל 5 שניות.
+let tries=0;
+(function poll(){
+  ask();
+  if(!answered&&++tries>5)$("status").textContent="אין חיבור לתוסף. פתח את הדף בדפדפן שבו מותקן maof-exec 1.13.0 ומעלה, ורענן.";
+  setTimeout(poll,answered?5000:800);
+})();
+</script>
+</body>
+</html>
