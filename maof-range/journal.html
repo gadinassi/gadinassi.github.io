@@ -95,7 +95,7 @@ function show(d){
   $("status").textContent="";$("content").hidden=false;
   $("day").innerHTML=d.days.map(x=>'<option value="'+esc(x)+'"'+(x===d.day?" selected":"")+">"+esc(dmy(x))+(x===d.today?" (היום)":"")+"</option>").join("");
   const sum=key=>d.summary.distance.reduce((n,g)=>n+g[key],0);
-  $("nMet").textContent=sum("met");$("nWin").textContent=sum("window");$("nBlock").textContent=sum("blocked");$("nTotal").textContent=d.summary.total;
+  $("nMet").textContent=sum("met");$("nWin").textContent=sum("window");$("nWin").parentElement.hidden=!sum("window");  // רק לימים מלפני 1.15$("nBlock").textContent=sum("blocked");$("nTotal").textContent=d.summary.total;
   $("empty").hidden=d.count>0;
   chart("distance",d.summary.distance);chart("probability",d.summary.probability);
   $("count").textContent=d.count;
