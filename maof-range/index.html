@@ -819,7 +819,8 @@ let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(render,150)
 const LIVE_URL=WORKER_URL;
 let inFlight=false;
 async function refreshIndex(){
-  if(!LIVE_URL||inFlight||document.hidden) return;
+  // עם הפאנל המותקן הרענון ממשיך גם בלשונית מוסתרת: המלצה בת חצי שעה חוסמת שם את המכירה.
+  if(!LIVE_URL||inFlight||(document.hidden&&!document.documentElement.dataset.maofExec)) return;
   inFlight=true;
   try{
     const res=await fetch(LIVE_URL,{cache:"no-store",signal:AbortSignal.timeout(4500)});
@@ -831,7 +832,7 @@ async function refreshIndex(){
       if(m&&(+m[1]!==now.getDate()||+m[2]!==now.getMonth()+1)) delete $("execLink").dataset.live;
       else $("execLink").dataset.live=Date.now();
     };
-    if(document.activeElement!==$("cur")){
+    if(document.activeElement!==$("cur")||document.hidden){
       if(+$("cur").value!==d.indexValue){$("cur").value=d.indexValue;render();}
       stamp();
     }else delete $("execLink").dataset.live;

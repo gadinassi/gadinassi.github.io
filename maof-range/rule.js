@@ -169,6 +169,7 @@
     notes.push("הרווח הנדרש הוא " + (s.profit_after_fees ? "אחרי" : "לפני") + " עמלות.");
     if (olderThan(10) && s.picks.length) notes.push("⚠ הסקריפט המותקן ישן ולא מכיר בחירה מרובה: הפאנל לא מוגבל לנבחרים. עדכן ל-1.10.0.");
     if (olderThan(5)) notes.push("הסקריפט המותקן ישן: סימון הטווחים יעבור לפאנל רק אחרי עדכון ל-1.5.0.");
+    if (root.dataset.maofExec && !olderThan(14)) notes.unshift("ספי הכלל משתנים רק בהגדרות הפאנל ב-Spark. כאן הסליידרים לניסוי, ו\"שמור\" מעביר לפאנל רק את בחירת המרווחים.");
     el("ruleNote").textContent = notes.join(" ");
     const changed = dirty();
     el("ruleSave").disabled = !changed;
@@ -254,7 +255,7 @@
       if (!ok && ++tries < 12) return;
       clearInterval(wait);
       if (!saving) return;
-      el("ruleState").textContent = ok ? "נשמר, גם לפאנל ב-Spark." : "נשמר בדפדפן הזה. הפאנל לא מחובר כאן.";
+      el("ruleState").textContent = !ok ? "נשמר בדפדפן הזה. הפאנל לא מחובר כאן." : olderThan(14) ? "נשמר, גם לפאנל ב-Spark." : "הבחירה עברה לפאנל. הספים נשארים כמו בפאנל.";
     }, 250);
   };
   el("ruleSliders").addEventListener("click", e => {
