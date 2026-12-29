@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://*.firebaseio.com https://*.firebasedatabase.app; base-uri 'none'; form-action 'none'">
+<title>ניהול אסקל</title>
+<style>
+:root { --bg: #e6ecea; --ink: #12211c; --muted: #435750; --line: #8fa39b; --call: #0b5d3e; --danger: #9b1c1c; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--ink); font: 17px/1.45 system-ui, "Noto Sans Hebrew", sans-serif; padding-bottom: 60px; }
+button, input { font: inherit; color: inherit; }
+header { background: var(--ink); color: #fff; padding: 18px 18px 14px; }
+header h1 { font-size: 23px; }
+header p { font-size: 15px; opacity: .9; }
+main { max-width: 640px; margin: 0 auto; padding: 0 16px; }
+section { margin-top: 26px; }
+h2 { font-size: 21px; margin-bottom: 8px; }
+.banner { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: #fff3d1; }
+.banner.bad { background: #f8dcdc; color: var(--danger); font-weight: 600; }
+.btn { min-height: 48px; padding: 8px 20px; border: 0; border-radius: 12px; background: var(--call); color: #fff; font-weight: 700; cursor: pointer; }
+.btn.plain { background: none; color: var(--call); border: 2px solid var(--call); }
+.btn.danger { background: none; color: var(--danger); border: 2px solid var(--danger); }
+.btn:disabled { background: #6d7f78; color: #fff; border-color: transparent; }
+.btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+:focus-visible { outline: 4px solid #ffb300; outline-offset: 2px; }
+.rows { background: #fff; border-radius: 14px; overflow: hidden; }
+.row { display: flex; align-items: center; gap: 12px; padding: 8px 12px; min-height: 64px; }
+.row + .row { border-top: 1px solid var(--bg); }
+.pic { flex: none; width: 46px; height: 46px; border-radius: 50%; background: #d5e5dd; color: var(--call); display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 700; overflow: hidden; }
+.pic img { width: 100%; height: 100%; object-fit: cover; }
+.what { flex: 1; min-width: 0; }
+.what b, .what span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.what span { color: var(--muted); font-size: 14px; }
+.mini { flex: none; min-width: 44px; height: 44px; border: 0; border-radius: 10px; background: none; color: var(--call); font-weight: 700; cursor: pointer; }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-top: 12px; }
+.thumbs div { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #d5e5dd; }
+.thumbs img { width: 100%; height: 100%; object-fit: cover; }
+.thumbs button { position: absolute; top: 0; left: 0; width: 44px; height: 44px; border: 0; border-radius: 0 0 10px 0; background: rgba(18, 33, 28, .85); color: #fff; font-size: 20px; cursor: pointer; }
+.hint { color: var(--muted); font-size: 15px; }
+label { display: block; margin-top: 14px; font-weight: 700; }
+label small { display: block; font-weight: 400; color: var(--muted); }
+input[type=text], input[type=tel], input[type=url] { width: 100%; height: 50px; margin-top: 4px; padding: 0 12px; border: 2px solid var(--line); border-radius: 10px; background: #fff; }
+input[dir=ltr] { text-align: left; }
+dialog { width: calc(100% - 24px); max-width: 520px; margin: auto; padding: 20px; border: 0; border-radius: 18px; background: var(--bg); color: var(--ink); }
+dialog::backdrop { background: rgba(10, 25, 20, .62); }
+.error { color: var(--danger); font-weight: 600; margin-top: 10px; }
+.icons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.icons button, .levels button { min-width: 46px; height: 46px; border: 3px solid transparent; border-radius: 10px; background: #fff; font-size: 22px; cursor: pointer; }
+.levels { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+.levels button { font-size: 16px; padding: 0 14px; border-color: var(--line); }
+[aria-pressed=true] { border-color: var(--call) !important; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header><h1 id="title">ניהול אסקל</h1><p id="seen" role="status">מתחבר…</p></header>
+<main>
+  <div id="banner" class="banner" role="status" hidden></div>
+  <div id="content"></div>
+</main>
+<dialog id="dialog"></dialog>
+<input id="files" type="file" accept="image/*" multiple hidden>
+<input id="face" type="file" accept="image/*" hidden>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var EMOJIS = ['🎵', '🎤', '🎻', '😂', '🎬', '🎭', '📰', '🌿', '🐶', '🌍', '🍲', '💪', '⚽', '🕍', '📖', '👶', '🌷', '♟️'];
+
+  // ---------------------------------------------- קישור והצפנה
+
+  function readLink(text) {
+    var parts = text.replace(/^#/, '').split('~');
+    if (parts.length !== 3) return null;
+    var url;
+    try { url = decodeURIComponent(parts[0]); } catch (e) { return null; }
+    if (!/^https:\/\/[a-z0-9.-]+\.(firebaseio\.com|firebasedatabase\.app)$/.test(url)) return null;
+    if (!/^[\w-]{40}$/.test(parts[1]) || !/^[\w-]{43}$/.test(parts[2])) return null;
+    return { url: url, box: parts[1], key: parts[2] };
+  }
+  function bytes(base64) {
+    var raw = atob(base64.replace(/-/g, '+').replace(/_/g, '/'));
+    var out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  function base64(data) {
+    var out = '';
+    for (var i = 0; i < data.length; i += 32768) out += String.fromCharCode.apply(null, data.subarray(i, i + 32768));
+    return btoa(out);
+  }
+
+  var link = readLink(location.hash);
+  var cryptoKey = null;
+
+  function seal(value) {
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, cryptoKey, new TextEncoder().encode(JSON.stringify(value)))
+      .then(function (secret) {
+        var out = new Uint8Array(12 + secret.byteLength);
+        out.set(iv);
+        out.set(new Uint8Array(secret), 12);
+        return base64(out);
+      });
+  }
+  function open(text) {
+    if (!text) return Promise.resolve(null);
+    var data = bytes(text);
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: data.subarray(0, 12) }, cryptoKey, data.subarray(12))
+      .then(function (plain) { return JSON.parse(new TextDecoder().decode(plain)); });
+  }
+  function request(method, path, body) {
+    return fetch(link.url + '/boxes/' + link.box + '/' + path, {
+      method: method, cache: 'no-store', body: body === undefined ? undefined : JSON.stringify(body)
+    }).then(function (r) {
+      if (!r.ok) throw new Error('status ' + r.status);
+      return r.text();
+    }).then(function (text) {
+      return text ? JSON.parse(text) : null;
+    });
+  }
+
+  // ---------------------------------------------- שליחת בקשות לטאבלט
+
+  var counter = 0;
+  /** המזהה ממוין לפי זמן, כדי שהטאבלט יבצע לפי הסדר. */
+  function send(command) {
+    var random = Array.from(crypto.getRandomValues(new Uint8Array(6)), function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+    command.key = Date.now().toString().padStart(14, '0') + '-' + String(counter++ % 10000).padStart(4, '0') + '-' + random;
+    return seal(command).then(function (text) { return request('PUT', 'in/' + command.key + '.json', text); });
+  }
+  function act(command) {
+    return send(command).then(function () { problem(''); return refresh(); },
+      function () { problem('השליחה נכשלה. כדאי לבדוק את החיבור ולנסות שוב.'); });
+  }
+
+  // ---------------------------------------------- מצב
+
+  var state = null;
+  var waiting = 0;
+  var uploading = '';
+  var error = '';
+  var timer;
+
+  function problem(text) { error = text; banner(); }
+
+  function banner() {
+    var text = error || uploading ||
+      (waiting ? (waiting === 1 ? 'שינוי אחד ממתין' : waiting + ' שינויים ממתינים') + ' לטאבלט. הם יופיעו כשהוא דולק ואסקל פתוח.' : '') ||
+      (state && state.note ? 'הטאבלט דיווח: ' + state.note + '.' : '');
+    $('banner').hidden = !text;
+    $('banner').className = 'banner' + (error ? ' bad' : '');
+    $('banner').textContent = text;
+  }
+
+  function ago(time) {
+    var minutes = Math.round((Date.now() - time) / 60000);
+    if (minutes < 7) return 'הטאבלט מחובר עכשיו';
+    if (minutes < 60) return 'הטאבלט התחבר לפני ' + minutes + ' דקות';
+    if (minutes < 120) return 'הטאבלט התחבר לפני שעה';
+    if (minutes < 60 * 48) return 'הטאבלט התחבר לפני ' + Math.round(minutes / 60) + ' שעות';
+    return 'הטאבלט התחבר לפני ' + Math.round(minutes / 1440) + ' ימים';
+  }
+
+  function refresh() {
+    clearTimeout(timer);
+    return Promise.all([request('GET', 'seen.json').then(open), request('GET', 'in.json?shallow=true')]).then(function (r) {
+      var seen = r[0];
+      waiting = Object.keys(r[1] || {}).length;
+      if (!seen) {
+        $('seen').textContent = 'הקישור כבר לא פעיל. צריך לבקש קישור חדש מהטאבלט.';
+        return;
+      }
+      $('seen').textContent = ago(seen.at) + (seen.battery < 100 ? ' · סוללה ' + seen.battery + '%' : '');
+      if (error.indexOf('חיבור') >= 0) error = '';
+      if (state && state.rev === seen.rev) return;
+      return request('GET', 'state.json').then(open).then(function (value) { state = value; render(); });
+    }).catch(function (e) {
+      if (e && e.name === 'OperationError') problem('הקישור לא מתאים לטאבלט. צריך לבקש קישור חדש.');
+      else problem('אין חיבור. ננסה שוב בעוד רגע.');
+    }).then(function () {
+      banner();
+      clearTimeout(timer);
+      if (!document.hidden) timer = setTimeout(refresh, waiting ? 8000 : 30000);
+    });
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && cryptoKey) refresh(); });
+
+  // ---------------------------------------------- תצוגה
+
+  function h(tag, props) {
+    var node = document.createElement(tag);
+    Object.keys(props || {}).forEach(function (k) {
+      if (props[k] === false || props[k] === null || props[k] === undefined) return;
+      if (k.slice(0, 2) === 'on') node.addEventListener(k.slice(2), props[k]);
+      else node.setAttribute(k, props[k] === true ? '' : props[k]);
+    });
+    for (var i = 2; i < arguments.length; i++) add(node, arguments[i]);
+    return node;
+  }
+  function add(node, child) {
+    if (Array.isArray(child)) child.forEach(function (c) { add(node, c); });
+    else if (child || child === 0) node.appendChild(child.nodeType ? child : document.createTextNode(child));
+  }
+  function image(thumb) { return /^data:image\/jpeg;base64,/.test(thumb || '') ? h('img', { src: thumb, alt: '' }) : null; }
+
+  function render() {
+    if (!state) return;
+    $('title').textContent = 'אסקל' + (state.player ? ' של ' + state.player : '');
+    var content = $('content');
+    content.textContent = '';
+    add(content, [photosSection(), topicsSection(), peopleSection(), gameSection()]);
+  }
+
+  function photosSection() {
+    var hidden = !state.galleryOn || state.galleryMode !== 'photos';
+    return h('section', {}, h('h2', {}, 'תמונות (' + state.photoCount + ')'),
+      hidden && h('p', { class: 'hint' }, 'המצגת כבויה כרגע בטאבלט. התמונות יישמרו, ויופיעו כשהיא תופעל בהגדרות אסקל.'),
+      h('div', { class: 'btns' }, h('button', { class: 'btn', id: 'add-photos', onclick: function () { $('files').click(); } }, 'הוספת תמונות')),
+      h('div', { class: 'thumbs' }, state.photos.map(function (p, i) {
+        return h('div', {}, image(p.thumb), h('button', { 'aria-label': 'הסרת תמונה ' + (i + 1), onclick: function () {
+          ask('להסיר את התמונה מהטאבלט?', 'הסרה', function () { return act({ type: 'removePhoto', name: p.name }); });
+        } }, '✕'));
+      })),
+      state.photoCount > state.photos.length && h('p', { class: 'hint' }, 'מוצגות כאן ' + state.photos.length + ' התמונות האחרונות.'));
+  }
+
+  function rows(list, name, describe, edit) {
+    return list.length > 0 && h('div', { class: 'rows' }, list.map(function (item, i) {
+      var d = describe(item);
+      return h('div', { class: 'row' }, h('span', { class: 'pic' }, d.pic),
+        h('span', { class: 'what' }, h('b', {}, d.title), h('span', {}, d.detail)),
+        i > 0 && h('button', { class: 'mini', 'aria-label': 'להעלות את ' + d.title, onclick: function () { act({ type: 'move', list: name, id: item.id, by: -1 }); } }, '▲'),
+        h('button', { class: 'mini', 'aria-label': 'עריכת ' + d.title, onclick: function () { edit(item); } }, 'עריכה'));
+    }));
+  }
+
+  function topicsSection() {
+    var full = state.topics.length >= state.limits.topics;
+    return h('section', {}, h('h2', {}, 'סרטים'),
+      rows(state.topics, 'topics', function (t) { return { pic: t.icon, title: t.label, detail: t.query }; }, editTopic),
+      h('div', { class: 'btns' }, h('button', { class: 'btn', disabled: full, onclick: function () { editTopic({ icon: '🎬', label: '', query: '' }); } }, 'הוספת נושא')),
+      full && h('p', { class: 'hint' }, 'כל המקומות תפוסים. כדי להוסיף צריך למחוק נושא.'));
+  }
+
+  function peopleSection() {
+    var full = state.contacts.length >= state.limits.contacts;
+    return h('section', {}, h('h2', {}, 'שיחות וידאו'),
+      rows(state.contacts, 'contacts', function (p) {
+        return { pic: image(p.thumb) || (p.name || '?').charAt(0), title: p.name, detail: p.link ? 'קבוצה' : p.phone || 'מאנשי הקשר של WhatsApp' };
+      }, editPerson),
+      h('div', { class: 'btns' },
+        h('button', { class: 'btn', disabled: full, onclick: function () { editPerson({ name: '', phone: '' }); } }, 'הוספת אדם'),
+        h('button', { class: 'btn plain', disabled: full, onclick: function () { editPerson({ name: '', link: '', group: true }); } }, 'הוספת קבוצה')),
+      full && h('p', { class: 'hint' }, 'כל 6 המקומות תפוסים. כדי להוסיף צריך למחוק.'));
+  }
+
+  function gameSection() {
+    return h('section', {}, h('h2', {}, 'משחק'),
+      !state.gameOn && h('p', { class: 'hint' }, 'המשחק כבוי כרגע בטאבלט.'),
+      h('div', { class: 'levels' }, [[3, 'קל: 3 זוגות'], [4, 'רגיל: 4 זוגות'], [6, 'מאתגר: 6 זוגות']].map(function (l) {
+        return h('button', { 'aria-pressed': String(state.pairs === l[0]), onclick: function () { act({ type: 'game', pairs: l[0] }); } }, l[1]);
+      })));
+  }
+
+  // ---------------------------------------------- חלונות עריכה
+
+  var dialog = $('dialog');
+  function showDialog(title, body, buttons) {
+    dialog.textContent = '';
+    add(dialog, [h('h2', {}, title), body, h('div', { class: 'btns' }, buttons)]);
+    if (!dialog.open) dialog.showModal();
+  }
+  function close() { dialog.close(); }
+  function cancel() { return h('button', { class: 'btn plain', onclick: close }, 'ביטול'); }
+  function ask(question, yes, action) {
+    showDialog(question, null, [h('button', { class: 'btn danger', onclick: function () { close(); action(); } }, yes), cancel()]);
+  }
+  function field(label, help, props) {
+    var input = h('input', Object.assign({ type: 'text', autocomplete: 'off' }, props));
+    return { input: input, node: h('label', {}, label, help && h('small', {}, help), input) };
+  }
+
+  function editTopic(topic) {
+    var icon = topic.icon;
+    var fail = h('p', { class: 'error', role: 'alert' });
+    var label = field('השם על הכפתור', null, { value: topic.label, maxlength: 24 });
+    var query = field('מילות חיפוש או קישור', 'חיפוש ביוטיוב, או קישור לסרטון או לפלייליסט.', { value: topic.query, maxlength: 300, dir: 'auto' });
+    var icons = h('div', { class: 'icons' }, EMOJIS.map(function (e) {
+      return h('button', { 'aria-label': 'סמל ' + e, 'aria-pressed': String(e === icon), onclick: function () {
+        icon = e;
+        Array.from(icons.children).forEach(function (b) { b.setAttribute('aria-pressed', String(b.textContent === e)); });
+      } }, e);
+    }));
+    showDialog(topic.id ? 'עריכת נושא' : 'הוספת נושא', [label.node, query.node, h('label', {}, 'סמל'), icons, fail], [
+      h('button', { class: 'btn', onclick: function () {
+        var q = query.input.value.trim(), l = label.input.value.trim();
+        if (!l || !q) { fail.textContent = 'צריך למלא שם ומילות חיפוש.'; return; }
+        if (/^https?:/i.test(q) && !/^https?:\/\/([a-z]+\.)?(youtube\.com|youtu\.be)\//i.test(q)) { fail.textContent = 'זה לא קישור של יוטיוב.'; return; }
+        close();
+        act({ type: 'saveTopic', id: topic.id, icon: icon, label: l, query: q });
+      } }, 'שמירה'), cancel(),
+      topic.id && h('button', { class: 'btn danger', onclick: function () {
+        ask('למחוק את "' + topic.label + '"?', 'מחיקה', function () { return act({ type: 'removeTopic', id: topic.id }); });
+      } }, 'מחיקה')]);
+  }
+
+  var gotFace = null;
+  function editPerson(person) {
+    var isGroup = !!(person.group || person.link);
+    var photo;                                       // undefined = בלי שינוי
+    var fail = h('p', { class: 'error', role: 'alert' });
+    var pic = h('span', { class: 'pic' }, image(person.thumb) || '📷');
+    var name = field(isGroup ? 'שם הקבוצה' : 'השם על הכפתור', null, { value: person.name, maxlength: 24 });
+    var phone = !isGroup && (!person.id || person.phone) && field('מספר טלפון', 'לדוגמה 050-1234567. למספר מחו״ל מתחילים ב-+.', { type: 'tel', dir: 'ltr', value: person.phone || '' });
+    var url = isGroup && field('קישור לשיחה או לקבוצה', 'מ-WhatsApp: שיחות ← קישור לשיחה ← וידאו.', { type: 'url', dir: 'ltr', value: person.link || '' });
+    gotFace = function (data) { photo = data; pic.textContent = ''; add(pic, image(data)); };
+    showDialog((person.id ? 'עריכת ' : 'הוספת ') + (isGroup ? 'קבוצה' : 'איש קשר'), [
+      h('div', { class: 'row' }, pic, h('button', { class: 'btn plain', onclick: function () { $('face').click(); } }, 'בחירת תמונה')),
+      name.node, phone && phone.node, url && url.node, fail], [
+      h('button', { class: 'btn', onclick: function () {
+        var command = { type: 'saveContact', id: person.id, name: name.input.value.trim() };
+        if (!command.name) { fail.textContent = 'חסר שם.'; return; }
+        if (phone) {
+          command.phone = phone.input.value.trim();
+          if (command.phone.replace(/\D/g, '').length < 9) { fail.textContent = 'מספר הטלפון לא שלם.'; return; }
+        }
+        if (url) {
+          var found = /https:\/\/(call|chat)\.whatsapp\.com\/[^\s]+/.exec(url.input.value);
+          if (!found) { fail.textContent = 'צריך קישור של WhatsApp.'; return; }
+          command.link = found[0];
+        }
+        if (photo !== undefined) command.photo = photo;
+        close();
+        act(command);
+      } }, 'שמירה'), cancel(),
+      person.id && h('button', { class: 'btn danger', onclick: function () {
+        ask('להסיר את ' + person.name + ' מהמסך הראשי?', 'הסרה', function () { return act({ type: 'removeContact', id: person.id }); });
+      } }, 'הסרה')]);
+  }
+
+  // ---------------------------------------------- תמונות
+
+  /** מקטין לפני השליחה, כך שגם המיקום ושאר פרטי הצילום לא נשלחים. */
+  function shrink(file, size, square, limit) {
+    return new Promise(function (resolve, reject) {
+      var source = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth, hgt = img.naturalHeight, side = Math.min(w, hgt);
+        var scale = Math.min(1, size / (square ? side : Math.max(w, hgt)));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.round((square ? side : w) * scale);
+        canvas.height = Math.round((square ? side : hgt) * scale);
+        var c = canvas.getContext('2d');
+        if (square) c.drawImage(img, (w - side) / 2, (hgt - side) / 3, side, side, 0, 0, canvas.width, canvas.height);
+        else c.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(source);
+        var quality = 0.82, data = canvas.toDataURL('image/jpeg', quality);
+        while (data.length > limit && quality > 0.35) { quality -= 0.12; data = canvas.toDataURL('image/jpeg', quality); }
+        if (data.length > limit) reject(new Error('large')); else resolve(data);
+      };
+      img.onerror = function () { URL.revokeObjectURL(source); reject(new Error('image')); };
+      img.src = source;
+    });
+  }
+
+  $('files').addEventListener('change', function () {
+    var files = Array.from(this.files);
+    this.value = '';
+    var failed = 0, index = 0;
+    problem('');
+    $('add-photos').disabled = true;
+    (function next() {
+      if (index >= files.length) {
+        uploading = '';
+        if ($('add-photos')) $('add-photos').disabled = false;
+        if (failed) problem(failed === 1 ? 'תמונה אחת לא נשלחה. אפשר לנסות אותה שוב.' : failed + ' תמונות לא נשלחו. אפשר לנסות אותן שוב.');
+        refresh();
+        return;
+      }
+      uploading = 'שולח תמונה ' + (index + 1) + ' מתוך ' + files.length + '…';
+      banner();
+      shrink(files[index++], 1600, false, 1300000)
+        .then(function (data) { return send({ type: 'addPhoto', photo: data }); })
+        .catch(function () { failed++; })
+        .then(next);
+    }());
+  });
+  $('face').addEventListener('change', function () {
+    var file = this.files[0];
+    this.value = '';
+    if (file && gotFace) shrink(file, 480, true, 400000).then(gotFace, function () { problem('לא הצלחנו לפתוח את התמונה.'); });
+  });
+
+  // ---------------------------------------------- התחלה
+
+  window.addEventListener('hashchange', function () { location.reload(); });
+  if (!link) {
+    $('seen').textContent = '';
+    add($('content'), h('section', {}, h('h2', {}, 'צריך קישור מהטאבלט'),
+      h('p', {}, 'בטאבלט: הגדרות אסקל ← ניהול מרחוק ← קישור למשפחה. סורקים את הקוד או פותחים את הקישור שנשלח.')));
+    return;
+  }
+  crypto.subtle.importKey('raw', bytes(link.key), 'AES-GCM', false, ['encrypt', 'decrypt']).then(function (key) {
+    cryptoKey = key;
+    refresh();
+  });
+}());
+</script>
+</body>
+</html>
