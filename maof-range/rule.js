@@ -12,7 +12,9 @@
   ];
   const BAND_NAME = { low: "נמוך", mid: "בינוני-נמוך", high: "מעל בינוני-נמוך" };
   const riskBand = (p, s) => p * 100 < s.band_low_top ? "low" : p * 100 <= s.band_mid_top + 1e-9 ? "mid" : "high";
-  const requiredProfit = (p, s) => s.profit_min + Math.max(0, s.profit_at_max - s.profit_min) * Math.min(p * 100 / s.prob_max, 1);
+  const requiredProfit = (p, s) => s.profit_min + Math.max(0, s.profit_at_max - s.profit_min) * Math.min(p * 100 / s.prob_max, 1) + extra();
+  // תוספת לרווח הנדרש שנקבעה בפאנל. מגיעה מהסקריפט, ובלעדיו 0.
+  const extra = () => Math.max(0, Number(document.documentElement.dataset.maofExtra) || 0);
   /* {need} כשמותרת כניסה, אחרת {why}. */
   function verdict(p, s) {
     if (p * 100 > s.prob_max + 1e-9) return { why: "אין כניסה: מעל " + s.prob_max + "%" };
@@ -86,7 +88,7 @@
     const lo = all[0].k, hi = all[all.length - 1].k, x = k => M.l + (k - lo) / (hi - lo) * (W - M.l - M.r);
     const y = p => top.y + top.h * (1 - p / ymax);
     const needs = all.map(r => verdict(r.p, s).need).filter(v => v !== undefined);
-    const nmax = Math.max(...needs, s.profit_at_max, s.profit_min, 1) * 1.15, yn = v => bottom.y + bottom.h * (1 - v / nmax);
+    const nmax = Math.max(...needs, s.profit_at_max + extra(), s.profit_min + extra(), 1) * 1.15, yn = v => bottom.y + bottom.h * (1 - v / nmax);
     let g = "";
     const rect = (y0, y1, color, label) => {
       g += `<rect x="${M.l}" y="${y1}" width="${W - M.l - M.r}" height="${Math.max(y0 - y1, 0)}" fill="${color}" opacity=".18"/>`;
@@ -166,7 +168,7 @@
     const notes = [];
     if (!s.band_low && !s.band_mid) notes.push("שני הטווחים לא מסומנים, ולכן אין אף כניסה.");
     if (s.prob_max > s.band_mid_top) notes.push("מעל " + s.band_mid_top + "% אין כניסה גם אם הסיכוי המקסימלי גבוה יותר.");
-    notes.push("הרווח הנדרש הוא " + (s.profit_after_fees ? "אחרי" : "לפני") + " עמלות.");
+    notes.push("הרווח הנדרש הוא " + (s.profit_after_fees ? "אחרי" : "לפני") + " עמלות" + (extra() ? ", כולל תוספת של " + fmt(extra()) + " ₪ שנקבעה בפאנל." : "."));
     if (olderThan(10) && s.picks.length) notes.push("⚠ הסקריפט המותקן ישן ולא מכיר בחירה מרובה: הפאנל לא מוגבל לנבחרים. עדכן ל-1.10.0.");
     if (olderThan(5)) notes.push("הסקריפט המותקן ישן: סימון הטווחים יעבור לפאנל רק אחרי עדכון ל-1.5.0.");
     if (root.dataset.maofExec && !olderThan(14)) notes.unshift("ספי הכלל משתנים רק בהגדרות הפאנל ב-Spark. כאן הסליידרים לניסוי, ו\"שמור\" מעביר לפאנל רק את בחירת המרווחים.");
@@ -267,7 +269,7 @@
     }
   });
   // שינוי שהגיע מהפאנל (דרך הסקריפט) או מלשונית אחרת. שינויים שלא נשמרו לא נדרסים.
-  const shared = () => localStorage.getItem("maofRule") + root.dataset.maofDistance + root.dataset.maofExec;
+  const shared = () => localStorage.getItem("maofRule") + root.dataset.maofDistance + "|" + root.dataset.maofExtra + root.dataset.maofExec;
   lastRaw = shared();
   setInterval(() => {
     const raw = shared();

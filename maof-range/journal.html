@@ -55,6 +55,7 @@ summary{cursor:pointer}
     </div>
   </section>
   <p id="empty" class="muted" hidden>אין רישומים ביום הזה.</p>
+  <p id="why" class="muted" hidden></p>
   <section id="distance"><h2>לפי מרחק מההמלצה</h2><div></div></section>
   <section id="probability"><h2>לפי סיכוי</h2><div></div></section>
   <details id="log" open><summary>טבלת הרישומים (<span id="count">0</span>)</summary>
@@ -70,11 +71,11 @@ const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const num=v=>v===null||v===undefined?"–":Number(v).toLocaleString("en-US",{maximumFractionDigits:2});
 const dmy=d=>d.split("-").reverse().join("/");
-let day=null,stamp="",answered=false;
+let chosen=null,stamp="",answered=false;
 // לא בתוך מסגרת ולא בחלון שדף אחר פתח: רק הדף עצמו מקבל את הנתונים.
 const alone=window.top===window.self&&!window.opener;
 const send=(what,extra)=>{if(alone)window.postMessage({maofJournal:what,...extra},location.origin);};
-const ask=()=>send("request",{day,stamp});
+const ask=()=>send("request",{day:chosen,stamp});
 
 function chart(id,groups){
   const widest=Math.max(1,...groups.map(g=>g.total));
@@ -91,12 +92,18 @@ function chart(id,groups){
 }
 
 function show(d){
-  day=d.day;stamp=d.stamp;
+  stamp=d.stamp;
   $("status").textContent="";$("content").hidden=false;
   $("day").innerHTML=d.days.map(x=>'<option value="'+esc(x)+'"'+(x===d.day?" selected":"")+">"+esc(dmy(x))+(x===d.today?" (היום)":"")+"</option>").join("");
   const sum=key=>d.summary.distance.reduce((n,g)=>n+g[key],0);
   $("nMet").textContent=sum("met");$("nWin").textContent=sum("window");$("nWin").parentElement.hidden=!sum("window");/* רק לימים מלפני 1.15 */$("nBlock").textContent=sum("blocked");$("nTotal").textContent=d.summary.total;
   $("empty").hidden=d.count>0;
+  // למה אין עדיין רישומים היום, לפי מה שהפאנל דיווח.
+  const at=d.state&&new Date(d.state.at),now=new Date(),live=at&&at.toDateString()===now.toDateString();
+  const other=d.day!==d.today&&!chosen?"אין עדיין רישומים היום. מוצג היום האחרון שיש בו רישומים. ":"";
+  const why=!("state" in d)?"":!live?"הפאנל ב-Spark עוד לא דיווח היום: פתח את Spark עם שרשרת האופציות.":
+    d.state.text?"הפאנל לא רושם כרגע: "+d.state.text+" ("+at.toTimeString().slice(0,5)+")":"הפאנל רושם. עדכון אחרון "+at.toTimeString().slice(0,5)+".";
+  $("why").textContent=other+why;$("why").hidden=!(other+why);
   chart("distance",d.summary.distance);chart("probability",d.summary.probability);
   $("count").textContent=d.count;
   $("rows").innerHTML=d.rows.map(e=>"<tr><td>"+esc(e.time.slice(11,19))+"</td><td>"+num(e.index)+"</td><td>"+(e.cp==="C"?"CALL":"PUT")+" <bdi>"+num(e.short)+"/"+num(e.long)+"</bdi>"+(e.stage==="sell"?" (מכירה)":"")+
@@ -109,9 +116,9 @@ addEventListener("message",e=>{
   answered=true;
   show(e.data);
 });
-$("day").onchange=e=>{day=e.target.value;stamp="";ask();};
+$("day").onchange=e=>{chosen=e.target.value;stamp="";ask();};
 $("export").onclick=()=>send("export");
-$("delete").onclick=()=>{if(confirm("למחוק את כל היומן, מכל הימים? אי אפשר לשחזר.")){send("delete");day=null;stamp="";ask();}};
+$("delete").onclick=()=>{if(confirm("למחוק את כל היומן, מכל הימים? אי אפשר לשחזר.")){send("delete");chosen=null;stamp="";ask();}};
 // התוסף מתחבר רק אחרי שהדף נטען, ולכן שואלים שוב עד שהוא עונה; אחר כך מתעדכנים כל 5 שניות.
 let tries=0;
 (function poll(){

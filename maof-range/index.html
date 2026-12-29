@@ -109,7 +109,7 @@ button.help{justify-self:start;border:0;background:none;padding:2px 6px;font-siz
   <div id="live" class="muted" aria-live="polite"></div>
   <div class="cards" id="recCards"></div>
   <details id="moreExp" class="needData"><summary>פקיעות נוספות</summary><div class="scroll" id="expTbl"></div><div class="muted" id="expNote"></div></details>
-  <a id="execLink" class="hidden" hidden aria-hidden="true"></a>
+  <a id="execLink" class="hidden" hidden aria-hidden="true" data-boot="pending"></a>
 </section>
 
 <div id="app" class="hidden">
@@ -771,7 +771,7 @@ async function restore(key,name,fn){
   }
   if(saved){fn(saved);return true;}
   try{
-    const res=await fetch("data/"+name+".csv",{cache:"no-store"});
+    const res=await fetch("data/"+name+".csv",{cache:"no-store",signal:AbortSignal.timeout(6000)});
     if(res.ok) fn(decode(await res.arrayBuffer()));
   }catch(e){}
   return false;
@@ -818,6 +818,8 @@ let rt;addEventListener("resize",()=>{clearTimeout(rt);rt=setTimeout(render,150)
 /* ---------- רענון המדד כל 5 שניות ---------- */
 const LIVE_URL=WORKER_URL;
 let inFlight=false;
+// עד שההגדרות, ההיסטוריה והפקיעות נטענו מהשרת ההמלצה עוד יכולה להשתנות, ולכן היא לא עוברת לפאנל.
+const booting=()=>$("execLink").dataset.boot==="pending";
 async function refreshIndex(){
   // עם הפאנל המותקן הרענון ממשיך גם בלשונית מוסתרת: המלצה בת חצי שעה חוסמת שם את המכירה.
   if(!LIVE_URL||inFlight||(document.hidden&&!document.documentElement.dataset.maofExec)) return;
@@ -829,7 +831,7 @@ async function refreshIndex(){
     // הסקריפט שומר המלצות רק מדף עם מדד חי מהיום: לפני שהזרם מתעדכן הוא עוד מציג את יום המסחר הקודם.
     const stamp=()=>{
       const m=/^(\d\d)\/(\d\d)/.exec(d.sourceTime||""),now=new Date();
-      if(m&&(+m[1]!==now.getDate()||+m[2]!==now.getMonth()+1)) delete $("execLink").dataset.live;
+      if(booting()||m&&(+m[1]!==now.getDate()||+m[2]!==now.getMonth()+1)) delete $("execLink").dataset.live;
       else $("execLink").dataset.live=Date.now();
     };
     if(document.activeElement!==$("cur")||document.hidden){
@@ -843,16 +845,18 @@ async function refreshIndex(){
 }
 if(LIVE_URL){refreshIndex();setInterval(refreshIndex,5000);}
 
-loadSettings();loadServerSettings();
+loadSettings();
+const boot=[loadServerSettings()];
 summary();
-restore("maofData","history",load).then(local=>{
+boot.push(restore("maofData","history",load).then(local=>{
   if(!local) return;
   try{
     const map=JSON.parse(localStorage.getItem("maofMap"));
     if(map){MAP_IDS.forEach((id,i)=>$(id).value=map[i]);build();}
   }catch(e){}
-});
-restore("maofFuture","future",loadFuture);
+}));
+boot.push(restore("maofFuture","future",loadFuture));
+Promise.allSettled(boot).then(()=>{$("execLink").dataset.boot="done";render();refreshIndex();});
 loadPapers();
 setInterval(()=>{if(!document.hidden) loadPapers();},300000);
 </script>
