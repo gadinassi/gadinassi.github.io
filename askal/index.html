@@ -40,6 +40,9 @@ h2 { font-size: 21px; margin-bottom: 8px; }
 .thumbs img { width: 100%; height: 100%; object-fit: cover; }
 .thumbs button { position: absolute; top: 0; left: 0; width: 44px; height: 44px; border: 0; border-radius: 0 0 10px 0; background: rgba(18, 33, 28, .85); color: #fff; font-size: 20px; cursor: pointer; }
 .mini.del { color: var(--danger); font-size: 20px; }
+.steps { padding-inline-start: 22px; margin-top: 8px; }
+.steps li { margin-bottom: 8px; }
+.steps a { color: var(--call); font-weight: 700; }
 .qr { display: flex; justify-content: center; margin-top: 10px; }
 .qr img { width: 100%; max-width: 320px; border-radius: 12px; image-rendering: pixelated; }
 a.btn { display: inline-flex; align-items: center; text-decoration: none; }
@@ -217,7 +220,7 @@ dialog::backdrop { background: rgba(10, 25, 20, .62); }
     $('title').textContent = 'אסקל' + (state.player ? ' של ' + state.player : '');
     var content = $('content');
     content.textContent = '';
-    add(content, [photosSection(), topicsSection(), peopleSection(), gameSection(), lockSection(), shareSection()]);
+    add(content, [photosSection(), topicsSection(), peopleSection(), gameSection(), keySection(), lockSection(), shareSection()]);
   }
 
   function photosSection() {
@@ -270,6 +273,32 @@ dialog::backdrop { background: rgba(10, 25, 20, .62); }
       h('div', { class: 'levels' }, [[3, 'קל: 3 זוגות'], [4, 'רגיל: 4 זוגות'], [6, 'מאתגר: 6 זוגות']].map(function (l) {
         return h('button', { 'aria-pressed': String(state.pairs === l[0]), onclick: function () { act({ type: 'game', pairs: l[0] }); } }, l[1]);
       })));
+  }
+
+  function keySection() {
+    return h('section', { id: 'key' }, h('h2', {}, 'מפתח YouTube'),
+      h('p', { class: 'hint' }, state.hasKey ? 'מוגדר מפתח בטאבלט: סרטים מתחילים בלחיצה אחת.'
+        : 'עם מפתח חינמי, לחיצה על נושא מתחילה סרט מיד בתוך אסקל.'),
+      h('div', { class: 'btns' }, h('button', { class: 'btn' + (state.hasKey ? ' plain' : ''), onclick: editKey }, state.hasKey ? 'החלפת מפתח' : 'הוספת מפתח')));
+  }
+
+  function editKey() {
+    var cloud = 'https://console.cloud.google.com/apis/';
+    var fail = h('p', { class: 'error', role: 'alert' });
+    var key = field('המפתח', null, { dir: 'ltr', placeholder: 'AIza…', maxlength: 80, spellcheck: 'false' });
+    function out(text, url) { return h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, text); }
+    showDialog('מפתח YouTube', [
+      h('ol', { class: 'steps' },
+        h('li', {}, out('הפעלת YouTube Data API', cloud + 'library/youtube.googleapis.com?project=askal-68184'), ': לוחצים Enable.'),
+        h('li', {}, out('יצירת מפתח', cloud + 'credentials?project=askal-68184'), ': לוחצים Create credentials ובוחרים API key.'),
+        h('li', {}, 'מגבילים את המפתח ל-YouTube Data API v3, מעתיקים ומדביקים כאן.')),
+      key.node, fail], [
+      h('button', { class: 'btn', onclick: function () {
+        var value = key.input.value.trim();
+        if (!/^[\w-]{30,80}$/.test(value)) { fail.textContent = 'זה לא נראה כמו מפתח. הוא מתחיל בדרך כלל ב-AIza.'; return; }
+        close();
+        act({ type: 'apiKey', value: value });
+      } }, 'שליחה לטאבלט'), cancel()]);
   }
 
   function lockSection() {
