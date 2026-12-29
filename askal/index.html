@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://*.firebaseio.com https://*.firebasedatabase.app; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://*.firebaseio.com https://*.firebasedatabase.app; base-uri 'none'; form-action 'none'">
 <title>ניהול אסקל</title>
 <style>
 :root { --bg: #e6ecea; --ink: #12211c; --muted: #435750; --line: #8fa39b; --call: #0b5d3e; --danger: #9b1c1c; }
@@ -39,6 +39,10 @@ h2 { font-size: 21px; margin-bottom: 8px; }
 .thumbs div { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #d5e5dd; }
 .thumbs img { width: 100%; height: 100%; object-fit: cover; }
 .thumbs button { position: absolute; top: 0; left: 0; width: 44px; height: 44px; border: 0; border-radius: 0 0 10px 0; background: rgba(18, 33, 28, .85); color: #fff; font-size: 20px; cursor: pointer; }
+.mini.del { color: var(--danger); font-size: 20px; }
+.qr { display: flex; justify-content: center; margin-top: 10px; }
+.qr img { width: 100%; max-width: 320px; border-radius: 12px; image-rendering: pixelated; }
+a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 .hint { color: var(--muted); font-size: 15px; }
 label { display: block; margin-top: 14px; font-weight: 700; }
 label small { display: block; font-weight: 400; color: var(--muted); }
@@ -64,6 +68,7 @@ dialog::backdrop { background: rgba(10, 25, 20, .62); }
 <dialog id="dialog"></dialog>
 <input id="files" type="file" accept="image/*" multiple hidden>
 <input id="face" type="file" accept="image/*" hidden>
+<script src="qrcode.js"></script>
 <script>
 (function () {
   'use strict';
@@ -73,7 +78,7 @@ dialog::backdrop { background: rgba(10, 25, 20, .62); }
   // ---------------------------------------------- קישור והצפנה
 
   function readLink(text) {
-    var parts = text.replace(/^#/, '').split('~');
+    var parts = text.replace(/^#/, '').split(/[~\/]/);      // ~ היה המפריד בגרסה 1.6
     if (parts.length !== 3) return null;
     var url;
     try { url = decodeURIComponent(parts[0]); } catch (e) { return null; }
@@ -212,7 +217,7 @@ dialog::backdrop { background: rgba(10, 25, 20, .62); }
     $('title').textContent = 'אסקל' + (state.player ? ' של ' + state.player : '');
     var content = $('content');
     content.textContent = '';
-    add(content, [photosSection(), topicsSection(), peopleSection(), gameSection()]);
+    add(content, [photosSection(), topicsSection(), peopleSection(), gameSection(), lockSection(), shareSection()]);
   }
 
   function photosSection() {
@@ -228,20 +233,21 @@ dialog::backdrop { background: rgba(10, 25, 20, .62); }
       state.photoCount > state.photos.length && h('p', { class: 'hint' }, 'מוצגות כאן ' + state.photos.length + ' התמונות האחרונות.'));
   }
 
-  function rows(list, name, describe, edit) {
+  function rows(list, name, describe, edit, remove) {
     return list.length > 0 && h('div', { class: 'rows' }, list.map(function (item, i) {
       var d = describe(item);
       return h('div', { class: 'row' }, h('span', { class: 'pic' }, d.pic),
         h('span', { class: 'what' }, h('b', {}, d.title), h('span', {}, d.detail)),
         i > 0 && h('button', { class: 'mini', 'aria-label': 'להעלות את ' + d.title, onclick: function () { act({ type: 'move', list: name, id: item.id, by: -1 }); } }, '▲'),
-        h('button', { class: 'mini', 'aria-label': 'עריכת ' + d.title, onclick: function () { edit(item); } }, 'עריכה'));
+        h('button', { class: 'mini', 'aria-label': 'עריכת ' + d.title, onclick: function () { edit(item); } }, 'עריכה'),
+        h('button', { class: 'mini del', 'aria-label': 'מחיקת ' + d.title, onclick: function () { remove(item); } }, '✕'));
     }));
   }
 
   function topicsSection() {
     var full = state.topics.length >= state.limits.topics;
     return h('section', {}, h('h2', {}, 'סרטים'),
-      rows(state.topics, 'topics', function (t) { return { pic: t.icon, title: t.label, detail: t.query }; }, editTopic),
+      rows(state.topics, 'topics', function (t) { return { pic: t.icon, title: t.label, detail: t.query }; }, editTopic, removeTopic),
       h('div', { class: 'btns' }, h('button', { class: 'btn', disabled: full, onclick: function () { editTopic({ icon: '🎬', label: '', query: '' }); } }, 'הוספת נושא')),
       full && h('p', { class: 'hint' }, 'כל המקומות תפוסים. כדי להוסיף צריך למחוק נושא.'));
   }
@@ -251,7 +257,7 @@ dialog::backdrop { background: rgba(10, 25, 20, .62); }
     return h('section', {}, h('h2', {}, 'שיחות וידאו'),
       rows(state.contacts, 'contacts', function (p) {
         return { pic: image(p.thumb) || (p.name || '?').charAt(0), title: p.name, detail: p.link ? 'קבוצה' : p.phone || 'מאנשי הקשר של WhatsApp' };
-      }, editPerson),
+      }, editPerson, removePerson),
       h('div', { class: 'btns' },
         h('button', { class: 'btn', disabled: full, onclick: function () { editPerson({ name: '', phone: '' }); } }, 'הוספת אדם'),
         h('button', { class: 'btn plain', disabled: full, onclick: function () { editPerson({ name: '', link: '', group: true }); } }, 'הוספת קבוצה')),
@@ -264,6 +270,45 @@ dialog::backdrop { background: rgba(10, 25, 20, .62); }
       h('div', { class: 'levels' }, [[3, 'קל: 3 זוגות'], [4, 'רגיל: 4 זוגות'], [6, 'מאתגר: 6 זוגות']].map(function (l) {
         return h('button', { 'aria-pressed': String(state.pairs === l[0]), onclick: function () { act({ type: 'game', pairs: l[0] }); } }, l[1]);
       })));
+  }
+
+  function lockSection() {
+    return state.locked && h('section', { id: 'lock' }, h('h2', {}, 'נעילה'),
+      h('p', { class: 'hint' }, 'הטאבלט נעול על אסקל. אם שכחתם את הקוד, אפשר לשחרר מכאן ולנעול שוב בטאבלט.'),
+      h('div', { class: 'btns' }, h('button', { class: 'btn danger', onclick: function () {
+        ask('לשחרר את נעילת הטאבלט?', 'שחרור', function () { return act({ type: 'unlock' }); });
+      } }, 'שחרור הנעילה')));
+  }
+
+  // ---------------------------------------------- שיתוף עם בני משפחה
+
+  function shareLink() {
+    return location.origin + location.pathname + '#' + [encodeURIComponent(link.url), link.box, link.key].join('/');
+  }
+
+  function shareSection() {
+    // הסכמה whatsapp:// פותחת את האפליקציה ישירות. דרך wa.me המפתח היה עובר בשרת בדרך.
+    var text = 'ניהול אסקל' + (state.player ? ' של ' + state.player : '') + ' מהטלפון:\n' + shareLink();
+    return h('section', { id: 'share' }, h('h2', {}, 'שיתוף עם בני משפחה'),
+      h('p', { class: 'hint' }, 'מי שמקבל את הקישור יכול לראות ולשנות הכול. לשלוח רק למי שסומכים עליו.'),
+      h('div', { class: 'btns' },
+        h('a', { class: 'btn', id: 'share-whatsapp', href: 'whatsapp://send?text=' + encodeURIComponent(text) }, 'שיתוף ב-WhatsApp'),
+        h('button', { class: 'btn plain', id: 'share-qr', onclick: showQr }, 'קוד QR'),
+        h('button', { class: 'btn plain', id: 'share-copy', onclick: function () {
+          var button = this;
+          navigator.clipboard.writeText(shareLink()).then(function () { button.textContent = 'הקישור הועתק'; },
+            function () { problem('ההעתקה נכשלה. אפשר להשתמש בקוד QR.'); });
+        } }, 'העתקת הקישור')));
+  }
+
+  function showQr() {
+    var code = qrcode(0, 'M');
+    code.addData(shareLink());
+    code.make();
+    showDialog('קוד לסריקה', [
+      h('p', { class: 'hint' }, 'פותחים את המצלמה בטלפון השני ומכוונים לקוד.'),
+      h('div', { class: 'qr' }, h('img', { src: code.createDataURL(6, 24), alt: 'קוד QR עם הקישור לניהול' }))
+    ], h('button', { class: 'btn', onclick: close }, 'סגירה'));
   }
 
   // ---------------------------------------------- חלונות עריכה
@@ -282,6 +327,13 @@ dialog::backdrop { background: rgba(10, 25, 20, .62); }
   function field(label, help, props) {
     var input = h('input', Object.assign({ type: 'text', autocomplete: 'off' }, props));
     return { input: input, node: h('label', {}, label, help && h('small', {}, help), input) };
+  }
+
+  function removeTopic(topic) {
+    ask('למחוק את "' + topic.label + '" מהסרטים?', 'מחיקה', function () { return act({ type: 'removeTopic', id: topic.id }); });
+  }
+  function removePerson(person) {
+    ask('להסיר את ' + person.name + ' מהמסך הראשי?', 'הסרה', function () { return act({ type: 'removeContact', id: person.id }); });
   }
 
   function editTopic(topic) {
@@ -303,9 +355,7 @@ dialog::backdrop { background: rgba(10, 25, 20, .62); }
         close();
         act({ type: 'saveTopic', id: topic.id, icon: icon, label: l, query: q });
       } }, 'שמירה'), cancel(),
-      topic.id && h('button', { class: 'btn danger', onclick: function () {
-        ask('למחוק את "' + topic.label + '"?', 'מחיקה', function () { return act({ type: 'removeTopic', id: topic.id }); });
-      } }, 'מחיקה')]);
+      topic.id && h('button', { class: 'btn danger', onclick: function () { removeTopic(topic); } }, 'מחיקה')]);
   }
 
   var gotFace = null;
@@ -337,9 +387,7 @@ dialog::backdrop { background: rgba(10, 25, 20, .62); }
         close();
         act(command);
       } }, 'שמירה'), cancel(),
-      person.id && h('button', { class: 'btn danger', onclick: function () {
-        ask('להסיר את ' + person.name + ' מהמסך הראשי?', 'הסרה', function () { return act({ type: 'removeContact', id: person.id }); });
-      } }, 'הסרה')]);
+      person.id && h('button', { class: 'btn danger', onclick: function () { removePerson(person); } }, 'הסרה')]);
   }
 
   // ---------------------------------------------- תמונות
