@@ -12,9 +12,12 @@
   ];
   const BAND_NAME = { low: "נמוך", mid: "בינוני-נמוך", high: "מעל בינוני-נמוך" };
   const riskBand = (p, s) => p * 100 < s.band_low_top ? "low" : p * 100 <= s.band_mid_top + 1e-9 ? "mid" : "high";
-  const requiredProfit = (p, s) => s.profit_min + Math.max(0, s.profit_at_max - s.profit_min) * Math.min(p * 100 / s.prob_max, 1) + extra();
+  const requiredProfit = (p, s) => Math.max(fromPanel("maofFloor"), s.profit_min + Math.max(0, s.profit_at_max - s.profit_min) * Math.min(p * 100 / s.prob_max, 1) + extra());
+  const fromPanel = key => Math.max(0, Number(document.documentElement.dataset[key]) || 0);
   // תוספת לרווח הנדרש שנקבעה בפאנל. מגיעה מהסקריפט, ובלעדיו 0.
-  const extra = () => Math.max(0, Number(document.documentElement.dataset.maofExtra) || 0);
+  const extra = () => fromPanel("maofExtra");
+  // מרחק מינימלי מהמדד באחוזים, אם הופעל בפאנל.
+  const nearIndex = (k, sign, index) => (k - index) * sign / index * 100 < fromPanel("maofIndexPct") - 1e-9;
   /* {need} כשמותרת כניסה, אחרת {why}. */
   function verdict(p, s) {
     if (p * 100 > s.prob_max + 1e-9) return { why: "אין כניסה: מעל " + s.prob_max + "%" };
@@ -61,7 +64,7 @@
     for (let i = 0; i < 250 && k > 0; i++, k += sign * 10) {
       const p = m.prob(k);
       if (p < 0.005 && (!rec || (k - rec.level) * sign > distance() + 50)) break;
-      rows.push({ k, p, near: !!rec && (k - rec.level) * sign < distance() });
+      rows.push({ k, p, nearIndex: nearIndex(k, sign, index), near: (!!rec && (k - rec.level) * sign < distance()) || nearIndex(k, sign, index) });
     }
     return rows;
   }
@@ -73,7 +76,7 @@
       return `<div class="card" data-side="${cp}"><div class="muted">${type} – המלצה ${sign > 0 ? "בעלייה" : "בירידה"}</div>
         <div class="strike num">${fmt(rec.level)}</div>
         <p>${num(sgn(rec.d, 1))} מהמדד (${num(fmt(Math.round(Math.abs(rec.level - index))))} נק') · סיכוי לפקוע ${sign > 0 ? "מעל" : "מתחת"}: <b>${pct(rec.p)}</b></p>
-        <p>זו נקודת ייחוס. הפאנל נכנס רק ${fmt(distance())} נק' ומעלה מעבר לה.</p>
+        <p>זו נקודת ייחוס. הפאנל נכנס רק ${fmt(distance())} נק' ומעלה מעבר לה${fromPanel("maofIndexPct") ? `, ולפחות ${fromPanel("maofIndexPct")}% מהמדד` : ""}.</p>
         <p class="entry">${from ? `כניסה ${sign > 0 ? "מ-" : "עד "}<b>${num(fmt(from.k))}</b>: סיכוי ${pct(from.p)}, רווח נדרש <b class="good">${fmt(verdict(from.p, s).need)} ₪</b>` : '<span class="bad">אין כרגע כניסה לפי הכלל.</span>'}</p>
         <p class="muted">לפי הסיכוי בלבד, במימוש ההמלצה עצמו: ${v.why || "רווח נדרש " + fmt(v.need) + " ₪"}</p>
         ${paperRows(cp, expiry, rec.level)}</div>`;
@@ -88,7 +91,7 @@
     const lo = all[0].k, hi = all[all.length - 1].k, x = k => M.l + (k - lo) / (hi - lo) * (W - M.l - M.r);
     const y = p => top.y + top.h * (1 - p / ymax);
     const needs = all.map(r => verdict(r.p, s).need).filter(v => v !== undefined);
-    const nmax = Math.max(...needs, s.profit_at_max + extra(), s.profit_min + extra(), 1) * 1.15, yn = v => bottom.y + bottom.h * (1 - v / nmax);
+    const nmax = Math.max(...needs, s.profit_at_max + extra(), s.profit_min + extra(), fromPanel("maofFloor"), 1) * 1.15, yn = v => bottom.y + bottom.h * (1 - v / nmax);
     let g = "";
     const rect = (y0, y1, color, label) => {
       g += `<rect x="${M.l}" y="${y1}" width="${W - M.l - M.r}" height="${Math.max(y0 - y1, 0)}" fill="${color}" opacity=".18"/>`;
@@ -149,7 +152,7 @@
     el(id).innerHTML = `<table><thead><tr><th>${name}</th><th>מרחק</th><th>סיכוי</th><th>רווח נדרש</th></tr></thead><tbody>` +
       shown.map(r => {
         const v = verdict(r.p, s), band = riskBand(r.p, s), isRec = rec && rec.level === r.k, isOnly = picked(r.k);
-        return `<tr data-k="${r.k}" class="${isRec ? "rec" : ""}${isOnly ? " only" : ""}${r.near && !isOnly && !isRec ? " near" : ""}"><td><label class="pick"><input type="checkbox" data-only="${cp}:${r.k}"${isOnly ? " checked" : ""}${r.near && !isOnly ? " disabled" : ""} aria-label="בחר את ${name} ${r.k}"> ${num(fmt(r.k))}</label>${isRec ? "<small>המלצה</small>" : r.near ? "<small>קרוב להמלצה</small>" : ""}</td><td>${num(fmt(Math.round(r.k - index)))}<small>${num(sgn(r.k / index - 1, 1))}</small></td><td class="${band === "high" ? "" : band === "low" ? "lo" : "mid"}">${pct(r.p)}<small>${BAND_NAME[band]}</small></td><td>${v.why ? '<span class="muted">' + v.why + "</span>" : "<b>" + fmt(v.need) + " ₪</b>"}</td></tr>`;
+        return `<tr data-k="${r.k}" class="${isRec ? "rec" : ""}${isOnly ? " only" : ""}${r.near && !isOnly && !isRec ? " near" : ""}"><td><label class="pick"><input type="checkbox" data-only="${cp}:${r.k}"${isOnly ? " checked" : ""}${r.near && !isOnly ? " disabled" : ""} aria-label="בחר את ${name} ${r.k}"> ${num(fmt(r.k))}</label>${isRec ? "<small>המלצה</small>" : r.near ? `<small>${r.nearIndex ? "קרוב למדד" : "קרוב להמלצה"}</small>` : ""}</td><td>${num(fmt(Math.round(r.k - index)))}<small>${num(sgn(r.k / index - 1, 1))}</small></td><td class="${band === "high" ? "" : band === "low" ? "lo" : "mid"}">${pct(r.p)}<small>${BAND_NAME[band]}</small></td><td>${v.why ? '<span class="muted">' + v.why + "</span>" : "<b>" + fmt(v.need) + " ₪</b>"}</td></tr>`;
       }).join("") + "</tbody></table>" + (shown.some(r => !r.near && !verdict(r.p, s).why) ? "" : `<p class="warn">אין מימוש ${name} שעומד בכלל. בדוק את הטווחים המותרים ואת הסיכוי המקסימלי.</p>`);
   }
 
@@ -168,7 +171,7 @@
     const notes = [];
     if (!s.band_low && !s.band_mid) notes.push("שני הטווחים לא מסומנים, ולכן אין אף כניסה.");
     if (s.prob_max > s.band_mid_top) notes.push("מעל " + s.band_mid_top + "% אין כניסה גם אם הסיכוי המקסימלי גבוה יותר.");
-    notes.push("הרווח הנדרש הוא " + (s.profit_after_fees ? "אחרי" : "לפני") + " עמלות" + (extra() ? ", כולל תוספת של " + fmt(extra()) + " ₪ שנקבעה בפאנל." : "."));
+    notes.push("הרווח הנדרש הוא " + (s.profit_after_fees ? "אחרי" : "לפני") + " עמלות" + (extra() ? ", כולל תוספת של " + fmt(extra()) + " ₪ שנקבעה בפאנל" : "") + (fromPanel("maofFloor") ? ", ולא פחות מ-" + fmt(fromPanel("maofFloor")) + " ₪." : "."));
     if (olderThan(10) && s.picks.length) notes.push("⚠ הסקריפט המותקן ישן ולא מכיר בחירה מרובה: הפאנל לא מוגבל לנבחרים. עדכן ל-1.10.0.");
     if (olderThan(5)) notes.push("הסקריפט המותקן ישן: סימון הטווחים יעבור לפאנל רק אחרי עדכון ל-1.5.0.");
     if (root.dataset.maofExec && !olderThan(14)) notes.unshift("ספי הכלל משתנים רק בהגדרות הפאנל ב-Spark. כאן הסליידרים לניסוי, ו\"שמור\" מעביר לפאנל רק את בחירת המרווחים.");
@@ -269,7 +272,7 @@
     }
   });
   // שינוי שהגיע מהפאנל (דרך הסקריפט) או מלשונית אחרת. שינויים שלא נשמרו לא נדרסים.
-  const shared = () => localStorage.getItem("maofRule") + root.dataset.maofDistance + "|" + root.dataset.maofExtra + root.dataset.maofExec;
+  const shared = () => localStorage.getItem("maofRule") + root.dataset.maofDistance + "|" + root.dataset.maofExtra + "|" + root.dataset.maofFloor + "|" + root.dataset.maofIndexPct + "|" + root.dataset.maofExec;
   lastRaw = shared();
   setInterval(() => {
     const raw = shared();
