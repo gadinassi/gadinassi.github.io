@@ -176,3 +176,11 @@ details.rules pre { background: var(--card); border: 1px solid var(--line); bord
 .products .card > img { width: 64px; height: 64px; border-radius: 15px; }
 .products .card h3 { margin: 0 0 4px; }
 .products .card p + p { margin-top: 6px; }
+.kal { color: #c2410c; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .kal { color: #ffc21a; } }
+.brand img.wordmark { width: auto; height: 30px; border-radius: 0; }
+.hero h1 .hero-logo { display: block; height: clamp(76px, 13vw, 120px); width: auto; }
+.hero .tagline { font-size: 1.3rem; font-weight: 600; margin: 0 0 10px; }
+.hero .tagline b { color: #ffc21a; }
+@media (max-width: 760px) { .hero h1 .hero-logo { margin: 0 auto; } }
+.mini-icon { width: 42px; height: 42px; border-radius: 10px; vertical-align: middle; }

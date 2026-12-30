@@ -5,8 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://*.firebaseio.com https://*.firebasedatabase.app; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://*.firebaseio.com https://*.firebasedatabase.app; base-uri 'none'; form-action 'none'">
 <title>ניהול אסקל</title>
+<link rel="icon" href="../img/askal/icon.png">
 <style>
 :root { --bg: #e6ecea; --ink: #12211c; --muted: #435750; --line: #8fa39b; --call: #0b5d3e; --danger: #9b1c1c; }
 * { box-sizing: border-box; margin: 0; }
@@ -14,6 +15,7 @@ body { background: var(--bg); color: var(--ink); font: 17px/1.45 system-ui, "Not
 button, input { font: inherit; color: inherit; }
 header { background: var(--ink); color: #fff; padding: 18px 18px 14px; }
 header h1 { font-size: 23px; }
+header h1 b { color: #ffc21a; }
 header p { font-size: 15px; opacity: .9; }
 main { max-width: 640px; margin: 0 auto; padding: 0 16px; }
 section { margin-top: 26px; }
@@ -63,7 +65,7 @@ dialog::backdrop { background: rgba(10, 25, 20, .62); }
 </style>
 </head>
 <body>
-<header><h1 id="title">ניהול אסקל</h1><p id="seen" role="status">מתחבר…</p></header>
+<header><h1 id="title">ניהול אס<b>קל</b></h1><p id="seen" role="status">מתחבר…</p></header>
 <main>
   <div id="banner" class="banner" role="status" hidden></div>
   <div id="content"></div>
@@ -217,7 +219,8 @@ dialog::backdrop { background: rgba(10, 25, 20, .62); }
 
   function render() {
     if (!state) return;
-    $('title').textContent = 'אסקל' + (state.player ? ' של ' + state.player : '');
+    $('title').textContent = '';
+    add($('title'), ['אס', h('b', {}, 'קל'), state.player && ' של ' + state.player]);
     var content = $('content');
     content.textContent = '';
     add(content, [photosSection(), topicsSection(), peopleSection(), gameSection(), keySection(), lockSection(), shareSection()]);
