@@ -22,7 +22,7 @@ html[data-lang="he"] [data-l="en"], html[data-lang="en"] [data-l="he"] { display
 header.top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 header.top .wrap { display: flex; align-items: center; gap: 16px; height: 60px; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.2rem; color: var(--fg); text-decoration: none; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.2rem; color: var(--fg); text-decoration: none; white-space: nowrap; flex-shrink: 0; }
 .brand img { width: 36px; height: 36px; border-radius: 9px; }
 nav.links { display: flex; gap: 15px; margin-inline-start: auto; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
 nav.links a { color: var(--fg); text-decoration: none; font-weight: 600; font-size: .95rem; }
@@ -176,6 +176,10 @@ details.rules pre { background: var(--card); border: 1px solid var(--line); bord
 .products .card > img { width: 64px; height: 64px; border-radius: 15px; }
 .products .card h3 { margin: 0 0 4px; }
 .products .card p + p { margin-top: 6px; }
+/* "AI" in the name of the app, in the orange of its logo. */
+.ai { color: #e65100; }
+.hero .ai { color: #ffb74d; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ai { color: #ffb74d; } }
 .kal { color: #c2410c; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .kal { color: #ffc21a; } }
 .brand img.wordmark { width: auto; height: 30px; border-radius: 0; }
