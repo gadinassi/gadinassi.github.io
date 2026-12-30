@@ -1,0 +1,18 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "boxes": {
+      "$box": {
+        ".read": "$box.length === 40",
+        ".write": "$box.length === 40",
+        "state": { ".validate": "newData.isString() && newData.val().length < 2000000" },
+        "seen": { ".validate": "newData.isString() && newData.val().length < 2000" },
+        "in": {
+          "$command": { ".validate": "newData.isString() && newData.val().length < 2000000" }
+        },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

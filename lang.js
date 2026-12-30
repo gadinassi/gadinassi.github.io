@@ -30,7 +30,7 @@
     for (var i = 0; i < links.length; i++) {
       var u = new URL(links[i].getAttribute('href'), location.href);
       if (u.origin !== location.origin) continue;
-      var m = u.pathname.match(/^\/(?:en\/)?((?:guide|features|tools|about)\.html)$/), path = null;
+      var m = u.pathname.match(/^\/(?:en\/)?((?:guide|features|tools|about|askal-app)\.html)$/), path = null;
       if (m) path = (en ? '/en/' : '/') + m[1];
       else if ((m = u.pathname.match(/^\/articles\/(?:en\/)?([^/]*)$/))) path = (en ? '/articles/en/' : '/articles/') + m[1];
       if (path) links[i].setAttribute('href', path + u.search + u.hash);

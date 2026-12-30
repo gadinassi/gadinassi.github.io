@@ -284,13 +284,15 @@ dialog::backdrop { background: rgba(10, 25, 20, .62); }
 
   function editKey() {
     var cloud = 'https://console.cloud.google.com/apis/';
+    var project = (/^https:\/\/([a-z0-9-]+?)-default-rtdb\./.exec(link.url) || [])[1];
+    project = project ? '?project=' + project : '';
     var fail = h('p', { class: 'error', role: 'alert' });
     var key = field('המפתח', null, { dir: 'ltr', placeholder: 'AIza…', maxlength: 80, spellcheck: 'false' });
     function out(text, url) { return h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, text); }
     showDialog('מפתח YouTube', [
       h('ol', { class: 'steps' },
-        h('li', {}, out('הפעלת YouTube Data API', cloud + 'library/youtube.googleapis.com?project=askal-68184'), ': לוחצים Enable.'),
-        h('li', {}, out('יצירת מפתח', cloud + 'credentials?project=askal-68184'), ': לוחצים Create credentials ובוחרים API key.'),
+        h('li', {}, out('הפעלת YouTube Data API', cloud + 'library/youtube.googleapis.com' + project), ': לוחצים Enable.'),
+        h('li', {}, out('יצירת מפתח', cloud + 'credentials' + project), ': לוחצים Create credentials ובוחרים API key.'),
         h('li', {}, 'מגבילים את המפתח ל-YouTube Data API v3, מעתיקים ומדביקים כאן.')),
       key.node, fail], [
       h('button', { class: 'btn', onclick: function () {
@@ -479,7 +481,8 @@ dialog::backdrop { background: rgba(10, 25, 20, .62); }
   if (!link) {
     $('seen').textContent = '';
     add($('content'), h('section', {}, h('h2', {}, 'צריך קישור מהטאבלט'),
-      h('p', {}, 'בטאבלט: הגדרות אסקל ← ניהול מרחוק ← קישור למשפחה. סורקים את הקוד או פותחים את הקישור שנשלח.')));
+      h('p', {}, 'בטאבלט: הגדרות אסקל ← ניהול מרחוק ← קישור למשפחה. סורקים את הקוד או פותחים את הקישור שנשלח.'),
+      h('p', { class: 'hint' }, h('a', { href: '../askal-app.html' }, 'מה זה אסקל?'))));
     return;
   }
   crypto.subtle.importKey('raw', bytes(link.key), 'AES-GCM', false, ['encrypt', 'decrypt']).then(function (key) {
