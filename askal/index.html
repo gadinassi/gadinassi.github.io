@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src https://*.firebaseio.com https://*.firebasedatabase.app; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://*.firebaseio.com https://*.firebasedatabase.app; base-uri 'none'; form-action 'none'">
 <title>ניהול אסקל</title>
 <link rel="icon" href="../img/askal/icon.png">
 <style>
@@ -44,7 +44,15 @@ h2 { font-size: 21px; margin-bottom: 8px; }
 .mini.del { color: var(--danger); font-size: 20px; }
 .steps { padding-inline-start: 22px; margin-top: 8px; }
 .steps li { margin-bottom: 8px; }
-.steps a { color: var(--call); font-weight: 700; }
+.steps .btns { margin: 6px 0; }
+a.btn.plain { min-height: 44px; }
+.copy { display: flex; gap: 8px; align-items: flex-start; margin: 6px 0; }
+.copy pre { flex: 1; min-width: 0; max-height: 170px; overflow: auto; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font: 14px/1.4 monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.copy .btn { flex: none; min-width: 96px; padding: 8px 12px; }
+details.help { background: #fff; border-radius: 12px; margin-bottom: 8px; padding: 0 14px; }
+details.help summary { min-height: 50px; display: list-item; padding: 12px 0; font-weight: 700; cursor: pointer; }
+details.help[open] { padding-bottom: 12px; }
+details.help .copy pre { background: var(--bg); }
 .qr { display: flex; justify-content: center; margin-top: 10px; }
 .qr img { width: 100%; max-width: 320px; border-radius: 12px; image-rendering: pixelated; }
 a.btn { display: inline-flex; align-items: center; text-decoration: none; }
@@ -74,6 +82,7 @@ dialog::backdrop { background: rgba(10, 25, 20, .62); }
 <input id="files" type="file" accept="image/*" multiple hidden>
 <input id="face" type="file" accept="image/*" hidden>
 <script src="qrcode.js"></script>
+<script src="help.js"></script>
 <script>
 (function () {
   'use strict';
@@ -104,6 +113,7 @@ dialog::backdrop { background: rgba(10, 25, 20, .62); }
   }
 
   var link = readLink(location.hash);
+  var HELP = window.askalHelp(link ? link.url : '');
   var cryptoKey = null;
 
   function seal(value) {
@@ -223,7 +233,7 @@ dialog::backdrop { background: rgba(10, 25, 20, .62); }
     add($('title'), ['אס', h('b', {}, 'קל'), state.player && ' של ' + state.player]);
     var content = $('content');
     content.textContent = '';
-    add(content, [photosSection(), topicsSection(), peopleSection(), gameSection(), keySection(), lockSection(), shareSection()]);
+    add(content, [photosSection(), topicsSection(), peopleSection(), gameSection(), keySection(), lockSection(), shareSection(), versionSection(), helpSection()]);
   }
 
   function photosSection() {
@@ -286,18 +296,11 @@ dialog::backdrop { background: rgba(10, 25, 20, .62); }
   }
 
   function editKey() {
-    var cloud = 'https://console.cloud.google.com/apis/';
-    var project = (/^https:\/\/([a-z0-9-]+?)-default-rtdb\./.exec(link.url) || [])[1];
-    project = project ? '?project=' + project : '';
     var fail = h('p', { class: 'error', role: 'alert' });
     var key = field('המפתח', null, { dir: 'ltr', placeholder: 'AIza…', maxlength: 80, spellcheck: 'false' });
-    function out(text, url) { return h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, text); }
     showDialog('מפתח YouTube', [
-      h('ol', { class: 'steps' },
-        h('li', {}, out('הפעלת YouTube Data API', cloud + 'library/youtube.googleapis.com' + project), ': לוחצים Enable.'),
-        h('li', {}, out('יצירת מפתח', cloud + 'credentials' + project), ': לוחצים Create credentials ובוחרים API key.'),
-        h('li', {}, 'מגבילים את המפתח ל-YouTube Data API v3, מעתיקים ומדביקים כאן.')),
-      key.node, fail], [
+      key.node, fail,
+      h('details', { class: 'help' }, h('summary', {}, 'איך יוצרים מפתח'), helpSteps(HELP.filter(function (t) { return t.id === 'key'; })[0]))], [
       h('button', { class: 'btn', onclick: function () {
         var value = key.input.value.trim();
         if (!/^[\w-]{30,80}$/.test(value)) { fail.textContent = 'זה לא נראה כמו מפתח. הוא מתחיל בדרך כלל ב-AIza.'; return; }
@@ -312,6 +315,49 @@ dialog::backdrop { background: rgba(10, 25, 20, .62); }
       h('div', { class: 'btns' }, h('button', { class: 'btn danger', onclick: function () {
         ask('לשחרר את נעילת הטאבלט?', 'שחרור', function () { return act({ type: 'unlock' }); });
       } }, 'שחרור הנעילה')));
+  }
+
+  // ---------------------------------------------- גרסה ועזרה
+
+  var openHelp = {};
+  var latest = null;
+  fetch('version.json', { cache: 'no-store' }).then(function (r) { return r.json(); })
+    .then(function (info) { latest = info; render(); }).catch(function () { latest = null; });
+
+  function versionSection() {
+    if (!state.version) return null;
+    var update = latest && latest.code > state.version.code;
+    return h('section', { id: 'version' }, h('h2', {}, 'גרסה'),
+      h('p', {}, 'בטאבלט מותקנת גרסה ' + state.version.name + '.' + (update ? ' יש גרסה חדשה: ' + latest.name + '.' : '')),
+      update && h('p', { class: 'hint' }, 'מעדכנים בטאבלט: הגדרות ← גרסה ← הורדה והתקנה. ההתקנה דורשת אישור על המסך שם.'));
+  }
+
+  function helpSection() {
+    return h('section', { id: 'help' }, h('h2', {}, 'עזרה וקישורים'),
+      HELP.map(function (topic) { 
+        // הדף נבנה מחדש כשמגיע עדכון מהטאבלט, ונושא פתוח נשאר פתוח
+        return h('details', { class: 'help', open: openHelp[topic.id] ? '' : null, ontoggle: function () { openHelp[topic.id] = this.open; } },
+          h('summary', {}, topic.title), helpSteps(topic));
+      }));
+  }
+
+  /** השלבים של נושא אחד, עם קישור לכל פעולה וכפתור העתקה לכל טקסט. */
+  function helpSteps(topic) {
+    return h('ol', { class: 'steps' }, topic.steps.map(function (step) {
+      if (typeof step === 'string') return h('li', {}, step);
+      return h('li', {}, step.text,
+        step.links && h('div', { class: 'btns' }, step.links.map(function (item) {
+          return h('a', { class: 'btn plain', href: item[1], target: '_blank', rel: 'noopener noreferrer' }, item[0]);
+        })),
+        step.copy && step.copy.map(function (item) {
+          return h('div', { class: 'copy' }, h('pre', { dir: 'auto' }, item[1]),
+            h('button', { class: 'btn', 'aria-label': 'העתקה: ' + item[0], onclick: function () {
+              var button = this;
+              function done(text) { button.textContent = text; setTimeout(function () { button.textContent = 'העתקה'; }, 2500); }
+              navigator.clipboard.writeText(item[1]).then(function () { done('הועתק ✓'); }, function () { done('נכשל'); });
+            } }, 'העתקה'));
+        }));
+    }));
   }
 
   // ---------------------------------------------- שיתוף עם בני משפחה
@@ -485,7 +531,7 @@ dialog::backdrop { background: rgba(10, 25, 20, .62); }
     $('seen').textContent = '';
     add($('content'), h('section', {}, h('h2', {}, 'צריך קישור מהטאבלט'),
       h('p', {}, 'בטאבלט: הגדרות אסקל ← ניהול מרחוק ← קישור למשפחה. סורקים את הקוד או פותחים את הקישור שנשלח.'),
-      h('p', { class: 'hint' }, h('a', { href: '../askal-app.html' }, 'מה זה אסקל?'))));
+      h('p', { class: 'hint' }, h('a', { href: '../askal-app.html' }, 'מה זה אסקל?'))), helpSection());
     return;
   }
   crypto.subtle.importKey('raw', bytes(link.key), 'AES-GCM', false, ['encrypt', 'decrypt']).then(function (key) {

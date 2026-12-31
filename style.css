@@ -188,3 +188,4 @@ details.rules pre { background: var(--card); border: 1px solid var(--line); bord
 .hero .tagline b { color: #ffc21a; }
 @media (max-width: 760px) { .hero h1 .hero-logo { margin: 0 auto; } }
 .mini-icon { width: 42px; height: 42px; border-radius: 10px; vertical-align: middle; }
+details.rules pre { max-height: 260px; overflow-y: auto; margin-bottom: 12px; }

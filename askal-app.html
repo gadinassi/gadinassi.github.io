@@ -56,9 +56,10 @@
 <section class="block download" id="download"><div class="wrap">
 <h2>הורדה</h2>
 <p class="sub">חינם ובלי פרסומות באפליקציה. לטאבלט אנדרואיד 7 ומעלה. הממשק בעברית.</p>
-<div class="btns"><a class="btn solid" download="" href="download/Askal-1.9.apk"><span>⬇ הורדת קובץ ההתקנה (APK)<small>אסקל 1.9 · גרסת ניסיון · 87 KB</small></span></a></div>
+<div class="btns"><a class="btn solid" download="" href="download/Askal-1.10.apk"><span>⬇ הורדת קובץ ההתקנה (APK)<small>אסקל 1.10 · גרסת ניסיון · 91 KB</small></span></a></div>
 <p class="note"><b>זו גרסת ניסיון (בטא).</b> היא עוד לא נבדקה על מגוון טאבלטים. נסו אותה בעצמכם, כולל שיחה יוצאת ושיחה נכנסת, לפני שאתם מוסרים את הטאבלט.</p>
-<ol class="steps"><li>מתקינים בטאבלט WhatsApp ו-YouTube, ומחברים את WhatsApp לחשבון.</li><li>מורידים את הקובץ בטאבלט, פותחים אותו ומאשרים לדפדפן להתקין אפליקציות ממקור לא מוכר.</li><li>Google Play Protect עשוי להזהיר או לחסום, כי אסקל לא הותקנה מהחנות ומשתמשת בשירות נגישות. <a href="#permissions">כאן מוסבר למה ובשביל מה</a>, כדי שתוכלו להחליט.</li><li>באסקל מחזיקים שתי שניות על גלגל השיניים ומוסיפים אנשים, סרטים ותמונות. בכל חלק יש סימן שאלה עם הסבר.</li></ol>
+<ol class="steps"><li>מתקינים בטאבלט WhatsApp ו-YouTube, ומחברים את WhatsApp לחשבון.</li><li>מורידים את הקובץ בטאבלט, פותחים אותו ומאשרים לדפדפן להתקין אפליקציות ממקור לא מוכר.</li><li>Google Play Protect עשוי להזהיר או לחסום, כי אסקל לא הותקנה מהחנות ומשתמשת בשירות נגישות. <a href="#permissions">כאן מוסבר למה ובשביל מה</a>, כדי שתוכלו להחליט.</li><li>באסקל מחזיקים שתי שניות על גלגל השיניים ומוסיפים אנשים, סרטים ותמונות. בכל חלק יש סימן שאלה עם הסבר, קישורים וכפתורי העתקה.</li></ol>
+<p class="note">כבר מותקנת אצלכם? מתקינים מעל הקיימת, בלי להסיר אותה, וההגדרות נשמרות. מגרסה 1.10 בודקים ומתקינים גרסה חדשה מתוך ההגדרות, תחת "גרסה".</p>
 </div></section>
 <section class="block" id="permissions"><div class="wrap">
 <h2>הרשאות ופרטיות</h2>
@@ -72,8 +73,8 @@
 <section class="block" id="remote" style="padding-top:0"><div class="wrap">
 <h2>ניהול מהטלפון: הגדרה חד-פעמית</h2>
 <p>המידע עובר דרך מסד נתונים חינמי <b>שלכם</b> ב-Google Firebase, מוצפן. גם אני לא יכול לראות אותו.</p>
-<ol class="steps"><li>נכנסים ל-<a href="https://console.firebase.google.com/" rel="noopener" target="_blank">Firebase</a> ויוצרים פרויקט. אפשר לכבות את Gemini ואת Google Analytics.</li><li>בפרויקט: Realtime Database, לוחצים Create Database, בוחרים אזור קרוב ואז Locked mode.</li><li>בלשונית Rules מחליפים את התוכן בכללים שכאן למטה ולוחצים Publish.</li><li>מעתיקים את כתובת מסד הנתונים, מדביקים אותה באסקל תחת "ניהול מרחוק" ולוחצים "חיבור".</li><li>סורקים בטלפון את הקוד שמופיע. מי שמחזיק בקישור יכול לראות ולשנות, ולכן שלחו אותו רק למי שסומכים עליו.</li></ol>
-<details class="rules"><summary>הכללים להעתקה</summary><pre dir="ltr">{
+<ol class="steps"><li>נכנסים ל-<a href="https://console.firebase.google.com/" rel="noopener" target="_blank">Firebase</a> ויוצרים פרויקט. אפשר לכבות את Gemini ואת Google Analytics.</li><li>פותחים את <a href="https://console.firebase.google.com/project/_/database" rel="noopener" target="_blank">Realtime Database</a>, בוחרים את הפרויקט, לוחצים Create Database, בוחרים אזור קרוב ואז Locked mode.</li><li>מעתיקים את הכללים שכאן למטה, מדביקים אותם בלשונית Rules במקום הקיים ולוחצים Publish.</li><li>מעתיקים את כתובת מסד הנתונים, מדביקים אותה באסקל תחת "ניהול מרחוק" ולוחצים "חיבור".</li><li>סורקים בטלפון את הקוד שמופיע. מי שמחזיק בקישור יכול לראות ולשנות, ולכן שלחו אותו רק למי שסומכים עליו.</li></ol>
+<details class="rules" open><summary>הכללים להעתקה</summary><pre dir="ltr">{
   &quot;rules&quot;: {
     &quot;.read&quot;: false,
     &quot;.write&quot;: false,
@@ -91,7 +92,7 @@
     }
   }
 }
-</pre></details>
+</pre><button class="btn copy" type="button" onclick="var b=this,t=b.textContent;function s(x){b.textContent=x;setTimeout(function(){b.textContent=t},2500)}navigator.clipboard.writeText(b.parentNode.querySelector('pre').textContent).then(function(){s('הועתק ✓')},function(){s('ההעתקה נכשלה')})">העתקת הכללים</button></details>
 </div></section>
 <section class="block" id="faq" style="padding-top:0"><div class="wrap">
 <h2>שאלות נפוצות</h2>

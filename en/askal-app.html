@@ -56,9 +56,10 @@
 <section class="block download" id="download"><div class="wrap">
 <h2>Download</h2>
 <p class="sub">Free, with no ads in the app. For Android tablets, version 7 and later. Hebrew interface.</p>
-<div class="btns"><a class="btn solid" download="" href="../download/Askal-1.9.apk"><span>⬇ Download the APK<small>Askal 1.9 · beta · 87 KB</small></span></a></div>
+<div class="btns"><a class="btn solid" download="" href="../download/Askal-1.10.apk"><span>⬇ Download the APK<small>Askal 1.10 · beta · 91 KB</small></span></a></div>
 <p class="note"><b>This is a beta.</b> It has not been tested on a range of tablets yet. Try it yourself, including an outgoing and an incoming call, before you hand over the tablet.</p>
-<ol class="steps"><li>Install WhatsApp and YouTube on the tablet, and sign WhatsApp in to an account.</li><li>Download the file on the tablet, open it, and allow your browser to install unknown apps.</li><li>Google Play Protect may warn or block, because Askal is not from the store and uses an accessibility service. <a href="#permissions">Here is why it needs it</a>, so you can decide.</li><li>In Askal, hold the gear for two seconds and add people, videos and photos. Every section has a question mark with help.</li></ol>
+<ol class="steps"><li>Install WhatsApp and YouTube on the tablet, and sign WhatsApp in to an account.</li><li>Download the file on the tablet, open it, and allow your browser to install unknown apps.</li><li>Google Play Protect may warn or block, because Askal is not from the store and uses an accessibility service. <a href="#permissions">Here is why it needs it</a>, so you can decide.</li><li>In Askal, hold the gear for two seconds and add people, videos and photos. Every section has a question mark with help, links and copy buttons.</li></ol>
+<p class="note">Already installed? Install over it without uninstalling, and your settings stay. From version 1.10 you can check for and install a new version in settings, under "גרסה" (version).</p>
 </div></section>
 <section class="block" id="permissions"><div class="wrap">
 <h2>Permissions and privacy</h2>
@@ -72,8 +73,8 @@
 <section class="block" id="remote" style="padding-top:0"><div class="wrap">
 <h2>Managing from a phone: one-time setup</h2>
 <p>The data passes, encrypted, through a free Google Firebase database of <b>your own</b>. I can't see it either.</p>
-<ol class="steps"><li>Open <a href="https://console.firebase.google.com/" rel="noopener" target="_blank">Firebase</a> and create a project. You can turn off Gemini and Google Analytics.</li><li>In the project: Realtime Database, tap Create Database, choose a nearby location, then Locked mode.</li><li>In the Rules tab, replace the content with the rules below and tap Publish.</li><li>Copy the database address, paste it in Askal under remote management ("ניהול מרחוק") and connect ("חיבור").</li><li>Scan the code with your phone. Anyone with the link can view and change things, so send it only to people you trust.</li></ol>
-<details class="rules"><summary>Rules to copy</summary><pre dir="ltr">{
+<ol class="steps"><li>Open <a href="https://console.firebase.google.com/" rel="noopener" target="_blank">Firebase</a> and create a project. You can turn off Gemini and Google Analytics.</li><li>Open <a href="https://console.firebase.google.com/project/_/database" rel="noopener" target="_blank">Realtime Database</a>, choose the project, tap Create Database, choose a nearby location, then Locked mode.</li><li>Copy the rules below, paste them in the Rules tab in place of what is there, and tap Publish.</li><li>Copy the database address, paste it in Askal under remote management ("ניהול מרחוק") and connect ("חיבור").</li><li>Scan the code with your phone. Anyone with the link can view and change things, so send it only to people you trust.</li></ol>
+<details class="rules" open><summary>Rules to copy</summary><pre dir="ltr">{
   &quot;rules&quot;: {
     &quot;.read&quot;: false,
     &quot;.write&quot;: false,
@@ -91,7 +92,7 @@
     }
   }
 }
-</pre></details>
+</pre><button class="btn copy" type="button" onclick="var b=this,t=b.textContent;function s(x){b.textContent=x;setTimeout(function(){b.textContent=t},2500)}navigator.clipboard.writeText(b.parentNode.querySelector('pre').textContent).then(function(){s('Copied ✓')},function(){s('Copy failed')})">Copy the rules</button></details>
 </div></section>
 <section class="block" id="faq" style="padding-top:0"><div class="wrap">
 <h2>FAQ</h2>
