@@ -1,11 +1,10 @@
 {
- "code": 13,
- "name": "1.11",
- "file": "download/Askal-1.11.apk",
+ "code": 14,
+ "name": "1.12",
+ "file": "download/Askal-1.12.apk",
  "size": 95642,
- "sha256": "a113252decf07a1a0300cb746f58251cf79f0f4c5ce1647d795bb250dc47365f",
+ "sha256": "7cb9405451defffc0ca5a68c231b0922964c3bc3f00c58c9b5a6b0471cf896f2",
  "notes": [
-  "תיקון: שיחת וידאו מתחילה גם ב-WhatsApp החדש",
-  "אם שיחה לא התחילה, בהגדרות רואים מה קרה"
+  "תיקון: הלחיצה על שיחת וידאו בתפריט החדש של WhatsApp"
  ]
 }
