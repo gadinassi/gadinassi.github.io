@@ -29,7 +29,7 @@
 <body>
 <main>
 <h1><span class="ai">AI</span> Walking – מדיניות פרטיות</h1>
-<p class="muted">עודכן ב-31 בדצמבר 2026: תחזית לתוכנית מ-AI, מעקב משקל ו-BMI, פירוט השירותים שמקבלים מיקום, ותוכנית אימונים מ-AI ב-AI Walking (לשעבר Walk&amp;Run). חלק נפרד על <a href="#askal">אסקל</a> · <a href="#en">English below</a></p>
+<p class="muted">עודכן ב-31 בדצמבר 2026: המלצה מ-Gemini בתוך האפליקציה, תחזית לתוכנית מ-AI, מעקב משקל ו-BMI, פירוט השירותים שמקבלים מיקום, ותוכנית אימונים מ-AI ב-AI Walking (לשעבר Walk&amp;Run). חלק נפרד על <a href="#askal">אסקל</a> · <a href="#en">English below</a></p>
 
 <section class="lang">
 <h2>בקצרה</h2>
@@ -50,7 +50,8 @@
 <tr><td>משקל ושקילות קודמות, גובה, תאריך לידה, מין</td><td>מעקב משקל ו-BMI, חישוב קלוריות, אזורי דופק וגיל הכושר. החישוב נעשה במכשיר. שקילות יכולות להגיע מ-Health Connect באישורך.</td><td>נשמר במכשיר.</td></tr>
 <tr><td>שם וכתובת מייל של חשבון Google</td><td>אם בחרת להתחבר: הצגת שמך, ושליחת דוחות לכתובת שלך.</td><td>נשמר במכשיר.</td></tr>
 <tr><td>נקודות שמורות (בית, עבודה) ומסלולים מתוכננים</td><td>אם שמרת אותם: תכנון מסלולים, ו"עד איזו עיר היית מגיע" בסיכום השנה.</td><td>נשמר במכשיר.</td></tr>
-<tr><td>תוכנית אימונים מ-AI, מטרות וימים מועדפים</td><td>אם בחרת מטרות וימים: הוספתם לבקשה ל-AI. אם הדבקת או שיתפת תוכנית אל האפליקציה: הצגת התוכנית ותזכורת בימי אימון. האפליקציה קוראת את הטקסט המועתק רק כשאתה לוחץ "הדבקת התוכנית".</td><td>נשמר במכשיר. התזכורות נוצרות במכשיר.</td></tr>
+<tr><td>תוכנית אימונים מ-AI, מטרות וימים מועדפים</td><td>אם בחרת מטרות וימים: הוספתם לבקשה ל-AI. אם הדבקת או שיתפת תוכנית אל האפליקציה, או קיבלת אותה מ-Gemini: הצגת התוכנית, הנחיה בקול באימונים שלה ותזכורת בימי אימון. האפליקציה קוראת את הטקסט המועתק רק כשאתה לוחץ "הדבקת התוכנית".</td><td>נשמר במכשיר. התזכורות נוצרות במכשיר.</td></tr>
+<tr><td>מפתח Gemini אישי</td><td>אם חיברת את Gemini: שליחת הבקשות שלך ל-Google בלי לצאת מהאפליקציה.</td><td>מוצפן, במכשיר בלבד. לא נכלל בגיבוי, ולא נשלח לאף אחד חוץ מ-Google. אפשר למחוק אותו במסך התוכנית מ-AI ← המפתח שלי.</td></tr>
 <tr><td>גיבוי</td><td>אם הפעלת גיבוי: עותק של מסד הנתונים וההגדרות.</td><td>תיקייה נסתרת של AI Walking ב-Google Drive <b>שלך</b>. רק AI Walking רואה אותה, והיא לא רואה קבצים אחרים שלך.</td></tr>
 <tr><td>מזהה פרסום ונתוני מכשיר</td><td>הצגת פרסומת, מדידה ומניעת הונאות.</td><td>Google AdMob. ראו <a href="https://policies.google.com/technologies/partner-sites">איך Google משתמשת במידע</a>.</td></tr>
 </table>
@@ -68,6 +69,7 @@
   <li><b>פרסום:</b> Google AdMob. במדינות שבהן החוק מחייב, תוצג קודם בקשת הסכמה, ואפשר לשנות אותה בהגדרות ← אודות.</li>
   <li><b>מייל:</b> דוחות ומשוב נשלחים רק כשאתה לוחץ "שלח" באפליקציית הדואר שלך.</li>
   <li><b>המלצות מ-AI:</b> רק כשאתה בוחר בכך, נוצר טקסט עם נתוני האימונים שלך (ולפי בחירתך גם גיל, מין, גובה, משקל והשינוי בו, BMI, דופק, מטרות האימון, ימים מועדפים, הערה שכתבת ותחזית מזג האוויר לשבוע, בלי שם, מייל או מיקום). אתה רואה אותו לפני השליחה, והוא עובר רק לאפליקציה שאתה בוחר, לפי מדיניות הפרטיות שלה.</li>
+  <li><b>Gemini בתוך האפליקציה:</b> רק אם חיברת מפתח אישי של Google Gemini API (מגיל 18), ורק כשאתה לוחץ "שליחה ל-Gemini", אותו טקסט נשלח ישירות ל-Google (generativelanguage.googleapis.com) יחד עם המפתח. Google רואה גם את כתובת ה-IP. <b>במפתח חינמי, Google משתמשת במה שנשלח ובתשובה כדי לשפר את המוצרים שלה, ואנשים עשויים לקרוא אותם.</b> לכן, במפתח חינמי הגיל, המשקל, הדופק וההערה שכתבת לא נשלחים אלא אם סימנת אותם. במפתח של פרויקט עם חיוב Google לא משתמשת בתוכן כדי לשפר את המוצרים שלה. פרטים: <a href="https://ai.google.dev/gemini-api/terms">התנאים של Gemini API</a>. כשהתוכנית מגיעה, אזורי הדופק מחושבים לפי הגיל שלך במכשיר.</li>
 </ul>
 
 <h2>שמירה ומחיקה</h2>
@@ -94,7 +96,7 @@
 
 <section class="lang" id="en" dir="ltr" lang="en">
 <h2>Privacy Policy (English)</h2>
-<p class="muted">Updated 31 December 2026: the forecast for the AI plan, the weight log and BMI, details of the services that receive your location, and the AI training plan in AI Walking (formerly Walk&amp;Run). A separate section covers <a href="#askal-en">Askal</a></p>
+<p class="muted">Updated 31 December 2026: advice from Gemini inside the app, the forecast for the AI plan, the weight log and BMI, details of the services that receive your location, and the AI training plan in AI Walking (formerly Walk&amp;Run). A separate section covers <a href="#askal-en">Askal</a></p>
 
 <h2>In short</h2>
 <ul>
@@ -114,7 +116,8 @@
 <tr><td>Weight and earlier weighings, height, birth date, sex</td><td>The weight log and BMI, calories, heart rate zones and the fitness age, calculated on the device. Weighings may come from Health Connect with your permission.</td><td>Stored on the device.</td></tr>
 <tr><td>Google account name and email</td><td>If you sign in: showing your name and addressing reports to you.</td><td>Stored on the device.</td></tr>
 <tr><td>Saved places (home, work) and planned routes</td><td>If you save them: route planning, and "which city you would have reached" in the year summary.</td><td>Stored on the device.</td></tr>
-<tr><td>Training plan from an AI, goals and preferred days</td><td>If you choose goals and days: adding them to the AI request. If you paste or share a plan to the app: showing the plan and a reminder on workout days. The app reads the copied text only when you tap "Paste the plan".</td><td>Stored on the device. The reminders are created on the device.</td></tr>
+<tr><td>Training plan from an AI, goals and preferred days</td><td>If you choose goals and days: adding them to the AI request. If you paste or share a plan to the app, or get it from Gemini: showing the plan, voice guidance in its workouts and a reminder on workout days. The app reads the copied text only when you tap "Paste the plan".</td><td>Stored on the device. The reminders are created on the device.</td></tr>
+<tr><td>Your own Gemini key</td><td>If you connected Gemini: sending your requests to Google without leaving the app.</td><td>Encrypted, on the device only. It is not in the backup and is sent to no one but Google. You can delete it on the AI plan screen → My key.</td></tr>
 <tr><td>Backup</td><td>If you turn backup on: a copy of the database and settings.</td><td>The hidden AI Walking app folder in <b>your own</b> Google Drive. Only AI Walking can see it, and it cannot see your other files.</td></tr>
 <tr><td>Advertising ID and device data</td><td>Showing ads, measurement and fraud prevention.</td><td>Google AdMob. See <a href="https://policies.google.com/technologies/partner-sites">how Google uses information</a>.</td></tr>
 </table>
@@ -132,6 +135,7 @@
   <li><b>Ads:</b> Google AdMob. Where the law requires it, a consent request is shown first; it can be changed in Settings → About.</li>
   <li><b>Email:</b> reports and feedback are sent only when you tap Send in your own email app.</li>
   <li><b>AI recommendations:</b> only when you choose it, a text with your workout data (and, if you choose, age, sex, height, weight and its change, BMI, heart rate, your training goals, preferred days, a note you wrote and the weather forecast for the week; never name, email or location) is prepared. You see it before sending, and it goes only to the app you pick, under that app's privacy policy.</li>
+  <li><b>Gemini inside the app:</b> only if you connected your own Google Gemini API key (ages 18 and up), and only when you tap "Send to Gemini", the same text is sent directly to Google (generativelanguage.googleapis.com) with the key. Google also sees your IP address. <b>With a free key, Google uses what is sent and the answer to improve its products, and people may read them.</b> So with a free key, your age, weight, heart rate and the note you wrote are not sent unless you tick them. With a key of a project with billing, Google does not use the content to improve its products. Details: <a href="https://ai.google.dev/gemini-api/terms">the Gemini API terms</a>. When the plan arrives, heart rate zones are calculated from your age on the device.</li>
 </ul>
 
 <h2>Retention and deletion</h2>
