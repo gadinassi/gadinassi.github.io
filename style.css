@@ -101,6 +101,8 @@ section.feat:not(:has(.fshots)) { grid-template-columns: 1fr; }
 .fic { font-size: 1.6rem; }
 .ftext p { margin: 0 0 10px; }
 .ftext ul { margin: 0; padding-inline-start: 20px; color: var(--muted); }
+/* The home screen widget: as wide as on a phone, under the text. */
+.ftext .widget { display: block; width: 100%; max-width: 360px; height: auto; margin-top: 18px; }
 .fshots { display: grid; gap: 14px; grid-template-columns: repeat(3, 1fr); }
 .fshots.n1 { grid-template-columns: minmax(0, 260px); }
 .fshots.n2 { grid-template-columns: repeat(2, minmax(0, 240px)); }
